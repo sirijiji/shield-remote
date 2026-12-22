@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -26,6 +27,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.shieldremote.app.protocol.ConnectionStatus
@@ -75,7 +78,17 @@ fun TopBar(
         Row(
             modifier = Modifier
                 .weight(1f)
+                .fillMaxHeight()
                 .clickable(role = Role.Button, onClick = onDevicePickerClick)
+                .semantics {
+                    stateDescription = when (status) {
+                        is ConnectionStatus.Connected -> "Connected"
+                        is ConnectionStatus.Connecting -> "Connecting"
+                        is ConnectionStatus.NeedsPairing -> "Needs pairing"
+                        is ConnectionStatus.Error -> "Error"
+                        is ConnectionStatus.Disconnected -> "Not connected"
+                    }
+                }
                 .padding(vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -96,6 +109,7 @@ fun TopBar(
             )
         }
 
+        Spacer(Modifier.width(8.dp))
         BarKey(
             description = "Voice search",
             enabled = connected,
@@ -104,10 +118,11 @@ fun TopBar(
         ) { tint ->
             Icon(Icons.Rounded.Mic, null, tint = tint, modifier = Modifier.size(20.dp))
         }
+        Spacer(Modifier.width(8.dp))
         BarKey(
             description = if (isMuted) "Unmute" else "Mute",
             enabled = connected,
-            tint = if (isMuted) scheme.tertiary else scheme.onSurface,
+            tint = scheme.onSurface,
             onClick = onMuteClick
         ) { tint ->
             Icon(
@@ -117,24 +132,26 @@ fun TopBar(
                 modifier = Modifier.size(21.dp)
             )
         }
+        Spacer(Modifier.width(8.dp))
         IconSurface(
             icon = Icons.Rounded.MoreVert,
             description = "Settings",
             onClick = onSettingsClick,
-            size = 44.dp,
+            size = 48.dp,
             iconSize = 20.dp,
             color = Color.Transparent,
             contentColor = scheme.onSurfaceVariant
         )
+        Spacer(Modifier.width(8.dp))
         HoldableKey(
             icon = Icons.Rounded.PowerSettingsNew,
             description = "Power",
             longPressLabel = "Power menu",
             onKey = onPowerKey,
-            size = 44.dp,
+            size = 48.dp,
             iconSize = 20.dp,
             color = Color.Transparent,
-            contentColor = if (connected) scheme.onSurface else scheme.outline,
+            contentColor = if (connected) scheme.onSurface else scheme.onSurfaceVariant,
             enabled = connected
         )
     }
@@ -151,7 +168,7 @@ private fun BarKey(
 ) {
     PressSurface(
         onClick = onClick,
-        modifier = Modifier.size(44.dp),
+        modifier = Modifier.size(48.dp),
         color = Color.Transparent,
         contentColor = tint,
         enabled = enabled,

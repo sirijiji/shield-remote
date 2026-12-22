@@ -52,12 +52,6 @@ object AppPresets {
     )
 
     val defaultIds = listOf("youtube", "netflix", "primevideo", "spotify")
-
-    /** Swatches offered when creating a custom app. */
-    val swatches: List<Long> = listOf(
-        0xFFE53935, 0xFFFB8C00, 0xFFFDD835, 0xFF43A047,
-        0xFF00ACC1, 0xFF1E88E5, 0xFF5E35B1, 0xFFD81B60, 0xFF546E7A
-    )
 }
 
 /** Pure JSON (de)serialization so it can be unit-tested without Android. */

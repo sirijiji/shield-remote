@@ -1,5 +1,11 @@
 package com.shieldremote.app.ui.components
 
+import com.shieldremote.app.schedule.PowerOffSchedule
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -22,6 +28,7 @@ import androidx.compose.material.icons.rounded.ImportContacts
 import androidx.compose.material.icons.rounded.Keyboard
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material.icons.rounded.Vibration
@@ -32,7 +39,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.shieldremote.app.ui.ControlMode
 import com.shieldremote.app.ui.ThemeMode
@@ -54,6 +60,10 @@ fun SettingsSheet(
     hapticsEnabled: Boolean,
     volumeKeysControlTv: Boolean,
     autoKeyboard: Boolean,
+    autoUpdateCheck: Boolean,
+    hasTv: Boolean,
+    powerOffEnabled: Boolean,
+    powerOffMinute: Int,
     versionName: String,
     onControlModeChange: (ControlMode) -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
@@ -62,6 +72,9 @@ fun SettingsSheet(
     onHapticsChange: (Boolean) -> Unit,
     onVolumeKeysChange: (Boolean) -> Unit,
     onAutoKeyboardChange: (Boolean) -> Unit,
+    onAutoUpdateCheckChange: (Boolean) -> Unit,
+    onPowerOffEnabledChange: (Boolean) -> Unit,
+    onPowerOffMinuteChange: (Int) -> Unit,
     onAddApp: () -> Unit,
     onTvInput: () -> Unit,
     onSwitchTv: () -> Unit,
@@ -71,6 +84,7 @@ fun SettingsSheet(
     onDismiss: () -> Unit
 ) {
     val track = MaterialTheme.colorScheme.surfaceContainerHighest
+    var showPowerOffTimePicker by rememberSaveable { mutableStateOf(false) }
 
     RemoteSheet(title = "Settings", onDismiss = onDismiss) {
         Group {
@@ -96,13 +110,13 @@ fun SettingsSheet(
                 title = "Theme",
                 icon = Icons.Rounded.DarkMode,
                 below = {
-                    SegmentedPills(ThemeOptions, themeMode, onThemeModeChange, Modifier.fillMaxWidth(), height = 44.dp, trackColor = track)
+                    SegmentedPills(ThemeOptions, themeMode, onThemeModeChange, Modifier.fillMaxWidth(), height = 48.dp, trackColor = track)
                 }
             )
             ToggleRow(
                 1, lookCount, Icons.Rounded.Contrast, "Pure black",
                 if (isDark) "True black background for OLED screens" else "Only applies to the dark theme",
-                pureBlack, onPureBlackChange, enabled = isDark
+                pureBlack && isDark, onPureBlackChange, enabled = isDark
             )
             if (supportsDynamicColor) {
                 ToggleRow(2, lookCount, Icons.Rounded.Palette, "Wallpaper colours", "Match the colours of your phone", dynamicColor, onDynamicColorChange)
@@ -117,11 +131,42 @@ fun SettingsSheet(
             NavRow(3, 4, Icons.Rounded.Link, "Pair again", "Fixes a remote that stopped connecting", onRePair)
         }
 
+        SectionLabel("Schedule")
+        Group {
+            ToggleRow(
+                0, 2, Icons.Rounded.PowerSettingsNew, "Turn off at a set time",
+                if (hasTv) "Power off the selected TV at the time below, every day"
+                else "Select a TV first, then turn this on",
+                powerOffEnabled && hasTv, onPowerOffEnabledChange, enabled = hasTv
+            )
+            NavRow(
+                1, 2, Icons.Rounded.Schedule, "Power-off time",
+                "Every day at ${PowerOffSchedule.formatMinuteOfDay(powerOffMinute)}",
+                onClick = { showPowerOffTimePicker = true }
+            )
+        }
+
         SectionLabel("About")
         Group {
-            NavRow(0, 2, Icons.AutoMirrored.Rounded.HelpOutline, "Quick tour", "Gestures and tips", onTutorial)
-            NavRow(1, 2, Icons.Rounded.SystemUpdate, "Check for updates", "Version $versionName", onCheckUpdate)
+            NavRow(0, 3, Icons.AutoMirrored.Rounded.HelpOutline, "Quick tour", "Gestures and tips", onTutorial)
+            ToggleRow(
+                1, 3, Icons.Rounded.Refresh, "Check automatically",
+                "Look for a newer version when the app starts",
+                autoUpdateCheck, onAutoUpdateCheckChange
+            )
+            NavRow(2, 3, Icons.Rounded.SystemUpdate, "Check for updates", "Version $versionName", onCheckUpdate)
         }
+    }
+
+    if (showPowerOffTimePicker) {
+        PowerOffTimePickerDialog(
+            initialMinuteOfDay = powerOffMinute,
+            onConfirm = {
+                onPowerOffMinuteChange(it)
+                showPowerOffTimePicker = false
+            },
+            onDismiss = { showPowerOffTimePicker = false }
+        )
     }
 }
 
@@ -139,42 +184,47 @@ private fun ToggleRow(
     GroupRow(
         index = index, count = count,
         title = title, subtitle = subtitle, icon = icon,
-        role = Role.Switch,
-        onClick = if (enabled) ({ onChange(!checked) }) else null,
+        toggleState = checked,
+        enabled = enabled,
+        onClick = { onChange(!checked) },
         trailing = { SquareToggle(checked = checked && enabled, enabled = enabled) }
     )
 }
 
 /**
- * The switch, squared: a 46×26 bordered cell with a 18dp ink block that slides. Material's pill
- * switch is the only curved control the system would otherwise still have.
+ * The switch, squared: a 46x26 cell with an 18dp block that slides. Checked uses the ink block
+ * (not the live green); the off state keeps a visible 3:1 boundary so it never disappears.
  */
 @Composable
 private fun SquareToggle(checked: Boolean, enabled: Boolean) {
     val scheme = MaterialTheme.colorScheme
     val offset by animateDpAsState(
-        targetValue = if (checked) 22.dp else 2.dp,
+        targetValue = if (checked) 26.dp else 2.dp,
         animationSpec = Motion.fastSpatial(),
         label = "toggleX"
     )
+    val borderColor = when {
+        !enabled -> scheme.outline
+        checked -> scheme.onSurface
+        else -> scheme.onSurfaceVariant
+    }
+    val thumbColor = when {
+        !enabled -> scheme.outline
+        checked -> scheme.surfaceContainerLow
+        else -> scheme.onSurfaceVariant
+    }
     Box(
         modifier = Modifier
             .size(width = 46.dp, height = 26.dp)
-            .background(if (checked) scheme.primary else Color.Transparent)
-            .border(1.dp, if (checked) scheme.primary else scheme.outline),
+            .background(if (checked && enabled) scheme.onSurface else Color.Transparent)
+            .border(1.5.dp, borderColor),
         contentAlignment = Alignment.CenterStart
     ) {
         Box(
             modifier = Modifier
                 .padding(start = offset)
                 .size(18.dp)
-                .background(
-                    when {
-                        !enabled -> scheme.outline
-                        checked -> scheme.onPrimary
-                        else -> scheme.outline
-                    }
-                )
+                .background(thumbColor)
         )
     }
 }

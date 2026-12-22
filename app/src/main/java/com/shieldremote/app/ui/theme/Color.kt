@@ -7,9 +7,9 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
 /*
- * NVIDIA SHIELD remote palette, sampled from the official app's screens: a stack of neutral
- * near-black greys (#141414 → #2B2B2B), white line icons, hairline dividers, and NVIDIA green
- * (#76B900) used only as the "live" signal — connected state and the active control mode.
+ * SHIELD-style palette: a stack of neutral near-black greys (#141414 → #2B2B2B), white line
+ * icons, visible structural hairlines, and NVIDIA green (#76B900) reserved for live or primary
+ * states: connected status, selection outline, active pad press and the primary action.
  */
 
 val BrandDarkScheme: ColorScheme = darkColorScheme(
@@ -36,8 +36,8 @@ val BrandDarkScheme: ColorScheme = darkColorScheme(
     onSurface = Color(0xFFFFFFFF),
     surfaceVariant = Color(0xFF2B2B2B),
     onSurfaceVariant = Color(0xFF9E9E9E),
-    outline = Color(0xFF3A3A3A),
-    outlineVariant = Color(0xFF2E2E2E),
+    outline = Color(0xFF767676),
+    outlineVariant = Color(0xFF6A6A6A),
     inverseSurface = Color(0xFFFFFFFF),
     inverseOnSurface = Color(0xFF141414),
     surfaceDim = Color(0xFF0F0F0F),
@@ -50,16 +50,16 @@ val BrandDarkScheme: ColorScheme = darkColorScheme(
 )
 
 val BrandLightScheme: ColorScheme = lightColorScheme(
-    primary = Color(0xFF4F7A00),
+    primary = Color(0xFF3A6100),
     onPrimary = Color(0xFFFFFFFF),
     primaryContainer = Color(0xFFE4F3C8),
     onPrimaryContainer = Color(0xFF1B2A00),
     inversePrimary = Color(0xFF76B900),
     secondary = Color(0xFF3A3A3A),
     onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFFEDEDED),
-    onSecondaryContainer = Color(0xFF141414),
-    tertiary = Color(0xFF4F7A00),
+    secondaryContainer = Color(0xFFE8E8E8),
+    onSecondaryContainer = Color(0xFF121212),
+    tertiary = Color(0xFF3A6100),
     onTertiary = Color(0xFFFFFFFF),
     tertiaryContainer = Color(0xFFE4F3C8),
     onTertiaryContainer = Color(0xFF1B2A00),
@@ -67,23 +67,23 @@ val BrandLightScheme: ColorScheme = lightColorScheme(
     onError = Color(0xFFFFFFFF),
     errorContainer = Color(0xFFFFE0E0),
     onErrorContainer = Color(0xFF5F1310),
-    background = Color(0xFFF5F5F5),
+    background = Color(0xFFE2E2E2),
     onBackground = Color(0xFF121212),
-    surface = Color(0xFFF5F5F5),
+    surface = Color(0xFFE2E2E2),
     onSurface = Color(0xFF121212),
-    surfaceVariant = Color(0xFFE7E7E7),
-    onSurfaceVariant = Color(0xFF616161),
-    outline = Color(0xFFC2C2C2),
-    outlineVariant = Color(0xFFDCDCDC),
+    surfaceVariant = Color(0xFFC9C9C9),
+    onSurfaceVariant = Color(0xFF4E4E4E),
+    outline = Color(0xFF6A6A6A),
+    outlineVariant = Color(0xFF808080),
     inverseSurface = Color(0xFF262626),
-    inverseOnSurface = Color(0xFFF5F5F5),
-    surfaceDim = Color(0xFFE0E0E0),
+    inverseOnSurface = Color(0xFFF1F1F1),
+    surfaceDim = Color(0xFFD4D4D4),
     surfaceBright = Color(0xFFFFFFFF),
     surfaceContainerLowest = Color(0xFFFFFFFF),
-    surfaceContainerLow = Color(0xFFFFFFFF),
-    surfaceContainer = Color(0xFFF0F0F0),
-    surfaceContainerHigh = Color(0xFFEAEAEA),
-    surfaceContainerHighest = Color(0xFFE2E2E2)
+    surfaceContainerLow = Color(0xFFF4F4F4),
+    surfaceContainer = Color(0xFFFFFFFF),
+    surfaceContainerHigh = Color(0xFFDCDCDC),
+    surfaceContainerHighest = Color(0xFFC9C9C9)
 )
 
 /** The SHIELD app is black, never "pure black with grey chrome" — this keeps the grey stack. */
@@ -96,8 +96,8 @@ fun ColorScheme.asPureBlack(): ColorScheme = copy(
     surfaceContainer = Color(0xFF101010),
     surfaceContainerHigh = Color(0xFF181818),
     surfaceContainerHighest = Color(0xFF202020),
-    outline = Color(0xFF2C2C2C),
-    outlineVariant = Color(0xFF222222)
+    outline = Color(0xFF767676),
+    outlineVariant = Color(0xFF6A6A6A)
 )
 
 /** Status colours Material doesn't define. */
@@ -114,9 +114,9 @@ val DarkStatusColors = StatusColors(
 )
 
 val LightStatusColors = StatusColors(
-    success = Color(0xFF4F7A00),
+    success = Color(0xFF3A6100),
     onSuccess = Color(0xFFFFFFFF),
-    warning = Color(0xFF616161)
+    warning = Color(0xFF4E4E4E)
 )
 
 val LocalStatusColors = staticCompositionLocalOf { DarkStatusColors }

@@ -1,5 +1,14 @@
 package com.shieldremote.app
 
+import com.shieldremote.app.ui.theme.launchDarkTheme
+import com.shieldremote.app.ui.ThemeMode
+import com.shieldremote.app.protocol.KeyDirection
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.Arrangement
+import android.content.res.Configuration
 import com.shieldremote.app.ui.components.VoicePanel
 import com.shieldremote.app.ui.VoiceUi
 import androidx.compose.runtime.key
@@ -30,6 +39,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -39,7 +49,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -58,6 +67,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
 import com.shieldremote.app.apps.AppShortcut
 import com.shieldremote.app.protocol.ConnectionStatus
 import com.shieldremote.app.protocol.RemoteKey
@@ -88,6 +98,14 @@ class MainActivity : ComponentActivity() {
     private val viewModel: MainViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        val launchPrefs = getSharedPreferences(MainViewModel.PREFS_NAME, MODE_PRIVATE)
+        val savedThemeMode = launchPrefs.getString(MainViewModel.KEY_THEME_MODE, null)
+        val systemInDark =
+            (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+                Configuration.UI_MODE_NIGHT_YES
+        if (!launchDarkTheme(savedThemeMode, systemInDark)) {
+            setTheme(R.style.Theme_TVRemote_Light)
+        }
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         handleDebugExtras(intent)
@@ -104,6 +122,9 @@ class MainActivity : ComponentActivity() {
                 val style = if (dark) SystemBarStyle.dark(AndroidColor.TRANSPARENT)
                 else SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
                 enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+                val bars = WindowCompat.getInsetsController(window, window.decorView)
+                bars.isAppearanceLightStatusBars = !dark
+                bars.isAppearanceLightNavigationBars = !dark
                 onDispose { }
             }
 
@@ -171,6 +192,9 @@ fun TVRemoteScreen(viewModel: MainViewModel) {
     val hapticsEnabled by viewModel.hapticsEnabled.collectAsState()
     val volumeKeys by viewModel.volumeKeysControlTv.collectAsState()
     val autoKeyboard by viewModel.autoKeyboard.collectAsState()
+    val autoUpdateCheck by viewModel.autoUpdateCheck.collectAsState()
+    val powerOffEnabled by viewModel.powerOffEnabled.collectAsState()
+    val powerOffMinute by viewModel.powerOffMinute.collectAsState()
     val typingField by viewModel.typingField.collectAsState()
     val voice by viewModel.voice.collectAsState()
     val shortcuts by viewModel.appShortcuts.collectAsState()
@@ -182,9 +206,10 @@ fun TVRemoteScreen(viewModel: MainViewModel) {
     val showTutorial by viewModel.showTutorial.collectAsState()
     val availableUpdate by viewModel.availableUpdate.collectAsState()
 
-    var showAddApp by remember { mutableStateOf(false) }
-    var appsOpen by remember { mutableStateOf(false) }
-    var editingApp by remember { mutableStateOf<AppShortcut?>(null) }
+    var showAddApp by rememberSaveable { mutableStateOf(false) }
+    var appsOpen by rememberSaveable { mutableStateOf(false) }
+    var editingAppId by rememberSaveable { mutableStateOf<String?>(null) }
+    val editingApp = editingAppId?.let { id -> shortcuts.firstOrNull { it.id == id } }
 
     val context = LocalContext.current
     val scheme = MaterialTheme.colorScheme
@@ -220,160 +245,192 @@ fun TVRemoteScreen(viewModel: MainViewModel) {
         }
     }
 
-    Column(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .background(scheme.background)
             .statusBarsPadding()
             .navigationBarsPadding()
-            .imePadding(),
-        horizontalAlignment = Alignment.CenterHorizontally
+            .imePadding()
     ) {
-        TopBar(
-            status = status,
-            deviceName = deviceName,
-            hasTv = hasTv,
-            isMuted = volumeState.isMuted,
-            onDevicePickerClick = { viewModel.showDevicePicker.value = true },
-            onPowerKey = { direction -> viewModel.sendKey(RemoteKey.POWER, direction) },
-            onMuteClick = { viewModel.sendKey(RemoteKey.VOLUME_MUTE) },
-            onSettingsClick = { viewModel.showSettings.value = true },
-            onVoiceClick = startVoice
-        )
-
-        // The app dock lives in a drawer, as on the SHIELD app: hidden until asked for.
-        AnimatedVisibility(
-            visible = appsOpen && !isTyping,
-            enter = fadeIn() + expandVertically(),
-            exit = fadeOut() + shrinkVertically()
-        ) {
-            AppStrip(
-                shortcuts = shortcuts,
-                enabled = connected,
-                onLaunch = { viewModel.launchApp(it) },
-                onAdd = { editingApp = null; showAddApp = true },
-                onEdit = { editingApp = it; showAddApp = true },
-                onMove = { app, delta -> viewModel.moveShortcut(app.id, delta) },
-                onRemove = { viewModel.removeShortcut(it.id) },
-                modifier = Modifier
-                    .background(scheme.surfaceContainer)
-                    .padding(horizontal = 12.dp, vertical = 12.dp)
-            )
+        val expandedWidth = maxWidth >= 600.dp
+        // Wide, short windows (phone landscape, unfolded landscape) move the two key rows to a side pane.
+        val twoPane = expandedWidth && maxWidth > maxHeight && connected && !isTyping && voice is VoiceUi.Idle
+        val contentModifier = when {
+            twoPane -> Modifier.fillMaxWidth()
+            expandedWidth -> Modifier.widthIn(max = 560.dp).fillMaxWidth()
+            else -> Modifier.fillMaxWidth()
         }
 
-        Box(
+        Column(
             modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
+                .align(Alignment.TopCenter)
+                .fillMaxHeight()
+                .then(contentModifier),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            AnimatedContent(
-                targetState = connected,
-                transitionSpec = {
-                    fadeIn(Motion.effects()) togetherWith fadeOut(Motion.effects())
-                },
-                label = "stage"
-            ) { isConnected ->
-                if (isConnected) {
-                    Column(
-                        modifier = Modifier.fillMaxSize(),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        ModeBar(
-                            mode = controlMode,
-                            onModeChange = { viewModel.setControlMode(it) },
-                            appsOpen = appsOpen,
-                            onAppsClick = { appsOpen = !appsOpen },
-                            onKeyboardClick = { viewModel.openTyping() },
-                            enabled = connected
-                        )
-                        AnimatedContent(
-                            targetState = controlMode,
-                            transitionSpec = {
-                                fadeIn(Motion.effects()) togetherWith fadeOut(Motion.effects())
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxWidth(),
-                            label = "controlMode"
-                        ) { mode ->
-                            when (mode) {
-                                ControlMode.SWIPE -> SwipePad(
-                                    onKey = { key, direction -> viewModel.sendKey(key, direction) },
-                                    modifier = Modifier.fillMaxSize()
-                                )
-                                ControlMode.DPAD -> Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .padding(24.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    DPad(
-                                        onKey = { key, direction -> viewModel.sendKey(key, direction) },
-                                        modifier = Modifier.fillMaxSize()
-                                    )
-                                }
-                            }
-                        }
-                    }
-                } else {
-                    ConnectionStage(
-                        status = status,
-                        deviceName = deviceName,
-                        hasTv = hasTv,
-                        isScanning = isScanning,
-                        onRetry = { viewModel.reconnect() },
-                        onChooseTv = { viewModel.showDevicePicker.value = true },
-                        onRePair = { viewModel.rePair() },
-                        onEnterCode = { viewModel.showPinDialog.value = true },
-                        modifier = Modifier.fillMaxSize()
-                    )
-                }
-            }
-
-            SnackbarHost(
-                hostState = snackbar,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 12.dp)
-            ) { data ->
-                Box(
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(scheme.inverseSurface)
-                        .padding(horizontal = 20.dp, vertical = 12.dp)
-                ) {
-                    Text(
-                        text = data.visuals.message,
-                        color = scheme.inverseOnSurface,
-                        style = MaterialTheme.typography.labelLarge
-                    )
-                }
-            }
-        }
-
-        if (voice !is VoiceUi.Idle) {
-            VoicePanel(
-                state = voice,
-                onStop = { viewModel.stopVoice() },
-                modifier = Modifier.padding(bottom = 12.dp)
+            TopBar(
+                status = status,
+                deviceName = deviceName,
+                hasTv = hasTv,
+                isMuted = volumeState.isMuted,
+                onDevicePickerClick = { viewModel.showDevicePicker.value = true },
+                onPowerKey = { direction -> viewModel.sendKey(RemoteKey.POWER, direction) },
+                onMuteClick = { viewModel.sendKey(RemoteKey.VOLUME_MUTE) },
+                onSettingsClick = { viewModel.showSettings.value = true },
+                onVoiceClick = startVoice
             )
-        } else if (isTyping) {
-            // Docked above the keyboard; the pad above stays usable. A new TV field starts fresh.
-            key(typingField) {
-                TypePanel(
-                    initialText = typingField?.value.orEmpty(),
-                    hint = typingField?.label,
-                    onSendText = { viewModel.sendText(it) },
-                    onKey = { viewModel.sendKey(it) },
-                    onClose = { viewModel.closeTyping() },
-                    modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp)
+
+            // The app dock lives in a drawer, as on the SHIELD app: hidden until asked for.
+            AnimatedVisibility(
+                visible = appsOpen && !isTyping,
+                enter = fadeIn() + expandVertically(),
+                exit = fadeOut() + shrinkVertically()
+            ) {
+                AppStrip(
+                    shortcuts = shortcuts,
+                    enabled = connected,
+                    onLaunch = { viewModel.launchApp(it) },
+                    onAdd = { editingAppId = null; showAddApp = true },
+                    onEdit = { editingAppId = it.id; showAddApp = true },
+                    onMove = { app, delta -> viewModel.moveShortcut(app.id, delta) },
+                    onRemove = { viewModel.removeShortcut(it.id) },
+                    modifier = Modifier
+                        .background(scheme.surfaceContainer)
+                        .padding(horizontal = 12.dp, vertical = 12.dp)
                 )
             }
-        } else {
-            ControlDeck(
-                enabled = connected,
-                onKey = { key -> viewModel.sendKey(key) }
-            )
+
+            if (twoPane) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                ) {
+                    Row(modifier = Modifier.fillMaxSize()) {
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                        ) {
+                            ModeBar(
+                                mode = controlMode,
+                                onModeChange = { viewModel.setControlMode(it) },
+                                appsOpen = appsOpen,
+                                onAppsClick = { appsOpen = !appsOpen },
+                                onKeyboardClick = { viewModel.openTyping() },
+                                enabled = connected
+                            )
+                            ControlSurface(
+                                controlMode = controlMode,
+                                onKey = { key, direction -> viewModel.sendKey(key, direction) },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxWidth()
+                            )
+                        }
+                        Column(
+                            modifier = Modifier
+                                .width(260.dp)
+                                .fillMaxHeight(),
+                            verticalArrangement = Arrangement.Center,
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            ControlDeck(
+                                enabled = connected,
+                                onKey = { key -> viewModel.sendKey(key) }
+                            )
+                        }
+                    }
+                    RemoteSnackbarHost(
+                        snackbar = snackbar,
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(bottom = 12.dp)
+                    )
+                }
+            } else {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                ) {
+                    AnimatedContent(
+                        targetState = connected,
+                        transitionSpec = {
+                            fadeIn(Motion.effects()) togetherWith fadeOut(Motion.effects())
+                        },
+                        label = "stage"
+                    ) { isConnected ->
+                        if (isConnected) {
+                            Column(
+                                modifier = Modifier.fillMaxSize(),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                ModeBar(
+                                    mode = controlMode,
+                                    onModeChange = { viewModel.setControlMode(it) },
+                                    appsOpen = appsOpen,
+                                    onAppsClick = { appsOpen = !appsOpen },
+                                    onKeyboardClick = { viewModel.openTyping() },
+                                    enabled = connected
+                                )
+                                ControlSurface(
+                                    controlMode = controlMode,
+                                    onKey = { key, direction -> viewModel.sendKey(key, direction) },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxWidth()
+                                )
+                            }
+                        } else {
+                            ConnectionStage(
+                                status = status,
+                                deviceName = deviceName,
+                                hasTv = hasTv,
+                                isScanning = isScanning,
+                                onRetry = { viewModel.reconnect() },
+                                onChooseTv = { viewModel.showDevicePicker.value = true },
+                                onRePair = { viewModel.rePair() },
+                                onEnterCode = { viewModel.showPinDialog.value = true },
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+                    }
+
+                    RemoteSnackbarHost(
+                        snackbar = snackbar,
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(bottom = 12.dp)
+                    )
+                }
+
+                if (voice !is VoiceUi.Idle) {
+                    VoicePanel(
+                        state = voice,
+                        onStop = { viewModel.stopVoice() },
+                        modifier = Modifier.padding(bottom = 12.dp)
+                    )
+                } else if (isTyping) {
+                    // Docked above the keyboard; the pad above stays usable. A new TV field starts fresh.
+                    key(typingField) {
+                        TypePanel(
+                            initialText = typingField?.value.orEmpty(),
+                            hint = typingField?.label,
+                            onSendText = { viewModel.sendText(it) },
+                            onKey = { viewModel.sendKey(it) },
+                            onClose = { viewModel.closeTyping() },
+                            modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp)
+                        )
+                    }
+                } else {
+                    ControlDeck(
+                        enabled = connected,
+                        onKey = { key -> viewModel.sendKey(key) }
+                    )
+                }
+            }
         }
     }
 
@@ -409,6 +466,10 @@ fun TVRemoteScreen(viewModel: MainViewModel) {
             hapticsEnabled = hapticsEnabled,
             volumeKeysControlTv = volumeKeys,
             autoKeyboard = autoKeyboard,
+            autoUpdateCheck = autoUpdateCheck,
+            hasTv = hasTv,
+            powerOffEnabled = powerOffEnabled,
+            powerOffMinute = powerOffMinute,
             versionName = viewModel.getAppVersion(),
             onControlModeChange = { viewModel.setControlMode(it) },
             onThemeModeChange = { viewModel.setThemeMode(it) },
@@ -417,9 +478,12 @@ fun TVRemoteScreen(viewModel: MainViewModel) {
             onHapticsChange = { viewModel.setHapticsEnabled(it) },
             onVolumeKeysChange = { viewModel.setVolumeKeysControlTv(it) },
             onAutoKeyboardChange = { viewModel.setAutoKeyboard(it) },
+            onAutoUpdateCheckChange = { viewModel.setAutoUpdateCheck(it) },
+            onPowerOffEnabledChange = { viewModel.setPowerOffEnabled(it) },
+            onPowerOffMinuteChange = { viewModel.setPowerOffMinute(it) },
             onAddApp = {
                 viewModel.showSettings.value = false
-                editingApp = null
+                editingAppId = null
                 showAddApp = true
             },
             onTvInput = { viewModel.sendKey(RemoteKey.TV_INPUT) },
@@ -451,11 +515,11 @@ fun TVRemoteScreen(viewModel: MainViewModel) {
             onSave = { app ->
                 if (editingApp != null) viewModel.updateShortcut(app) else viewModel.addShortcut(app)
                 showAddApp = false
-                editingApp = null
+                editingAppId = null
             },
             onDismiss = {
                 showAddApp = false
-                editingApp = null
+                editingAppId = null
             }
         )
     }
@@ -481,5 +545,64 @@ fun TVRemoteScreen(viewModel: MainViewModel) {
             },
             onDismiss = { viewModel.dismissUpdate(ignoreForNow = true) }
         )
+    }
+}
+
+@Composable
+private fun ControlSurface(
+    controlMode: ControlMode,
+    onKey: (RemoteKey, KeyDirection) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    AnimatedContent(
+        targetState = controlMode,
+        transitionSpec = {
+            fadeIn(Motion.effects()) togetherWith fadeOut(Motion.effects())
+        },
+        modifier = modifier,
+        label = "controlMode"
+    ) { mode ->
+        when (mode) {
+            ControlMode.SWIPE -> SwipePad(
+                onKey = onKey,
+                modifier = Modifier.fillMaxSize()
+            )
+            ControlMode.DPAD -> Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(24.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                DPad(
+                    onKey = onKey,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun RemoteSnackbarHost(
+    snackbar: SnackbarHostState,
+    modifier: Modifier = Modifier
+) {
+    val scheme = MaterialTheme.colorScheme
+    SnackbarHost(
+        hostState = snackbar,
+        modifier = modifier
+    ) { data ->
+        Box(
+            modifier = Modifier
+                .clip(MaterialTheme.shapes.extraSmall)
+                .background(scheme.inverseSurface)
+                .padding(horizontal = 20.dp, vertical = 12.dp)
+        ) {
+            Text(
+                text = data.visuals.message,
+                color = scheme.inverseOnSurface,
+                style = MaterialTheme.typography.labelLarge
+            )
+        }
     }
 }

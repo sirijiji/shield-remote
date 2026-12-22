@@ -1,5 +1,6 @@
 package com.shieldremote.app.ui.components
 
+import com.shieldremote.app.ui.theme.PairingCodeTextStyle
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -11,7 +12,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -34,12 +34,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.shieldremote.app.ui.theme.Motion
 
 private const val CodeLength = 6
@@ -122,7 +119,7 @@ private fun CodeCell(char: Char?, active: Boolean, modifier: Modifier) {
         animationSpec = Motion.effects(),
         label = "cell"
     )
-    val shape = RoundedCornerShape(0.dp)
+    val shape = MaterialTheme.shapes.extraSmall
     Box(
         modifier = modifier
             .aspectRatio(0.8f)
@@ -134,9 +131,7 @@ private fun CodeCell(char: Char?, active: Boolean, modifier: Modifier) {
         Text(
             text = char?.toString() ?: "",
             color = if (active) scheme.primary else scheme.onSurface,
-            fontSize = 30.sp,
-            fontWeight = FontWeight.Light,
-            fontFamily = FontFamily.Monospace,
+            style = PairingCodeTextStyle,
             modifier = Modifier.graphicsLayer {
                 val s = 0.6f + 0.4f * pop.value
                 scaleX = s

@@ -3,6 +3,8 @@ package com.shieldremote.app.ui.components
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
@@ -20,12 +22,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.shieldremote.app.protocol.KeyDirection
@@ -54,6 +66,25 @@ fun DPad(
     var pressed by remember { mutableStateOf<RemoteKey?>(null) }
     var okLong by remember { mutableStateOf(false) }
     val okDown = pressed == RemoteKey.DPAD_CENTER
+
+    fun sendDirection(dir: RemoteKey) {
+        haptic(HapticFeedbackType.TextHandleMove)
+        onKey(dir, KeyDirection.SHORT)
+    }
+
+    fun sendCenterShort() {
+        haptic(HapticFeedbackType.LongPress)
+        onKey(RemoteKey.DPAD_CENTER, KeyDirection.SHORT)
+    }
+
+    fun sendCenterLong() {
+        haptic(HapticFeedbackType.LongPress)
+        onKey(RemoteKey.DPAD_CENTER, KeyDirection.START_LONG)
+        scope.launch {
+            delay(1000L)
+            onKey(RemoteKey.DPAD_CENTER, KeyDirection.END_LONG)
+        }
+    }
 
     val okScale = animateFloatAsState(
         targetValue = when {
@@ -169,6 +200,34 @@ fun DPad(
             PadChevron(1, pressed == RemoteKey.DPAD_DOWN, Modifier.align(Alignment.BottomCenter))
             PadChevron(2, pressed == RemoteKey.DPAD_LEFT, Modifier.align(Alignment.CenterStart))
             PadChevron(3, pressed == RemoteKey.DPAD_RIGHT, Modifier.align(Alignment.CenterEnd))
+
+            // Keyboard and screen-reader targets layered over the pointer surface.
+            PadAccessZone(
+                description = "Up",
+                modifier = Modifier.align(Alignment.TopCenter).size(72.dp),
+                onPress = { sendDirection(RemoteKey.DPAD_UP) }
+            )
+            PadAccessZone(
+                description = "Down",
+                modifier = Modifier.align(Alignment.BottomCenter).size(72.dp),
+                onPress = { sendDirection(RemoteKey.DPAD_DOWN) }
+            )
+            PadAccessZone(
+                description = "Left",
+                modifier = Modifier.align(Alignment.CenterStart).size(72.dp),
+                onPress = { sendDirection(RemoteKey.DPAD_LEFT) }
+            )
+            PadAccessZone(
+                description = "Right",
+                modifier = Modifier.align(Alignment.CenterEnd).size(72.dp),
+                onPress = { sendDirection(RemoteKey.DPAD_RIGHT) }
+            )
+            PadAccessZone(
+                description = "OK",
+                modifier = Modifier.align(Alignment.Center).size(96.dp),
+                onPress = { sendCenterShort() },
+                onLongPress = { sendCenterLong() }
+            )
         }
     }
 }
@@ -191,6 +250,43 @@ private fun PadChevron(direction: Int, active: Boolean, modifier: Modifier) {
                 val s = if (active) 1.12f else 1f
                 scaleX = s
                 scaleY = s
+            }
+    )
+}
+
+/** Accessible key zone for the D-pad: focusable, Enter/Space activated and TalkBack clickable. */
+@Composable
+private fun PadAccessZone(
+    description: String,
+    onPress: () -> Unit,
+    modifier: Modifier = Modifier,
+    onLongPress: (() -> Unit)? = null
+) {
+    var focused by remember { mutableStateOf(false) }
+    Box(
+        modifier = modifier
+            .then(
+                if (focused) {
+                    Modifier.border(1.dp, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.small)
+                } else Modifier
+            )
+            .onFocusChanged { focused = it.isFocused }
+            .onKeyEvent { event ->
+                if (event.type == KeyEventType.KeyDown &&
+                    (event.key == Key.Enter || event.key == Key.Spacebar)
+                ) {
+                    onPress()
+                    true
+                } else false
+            }
+            .focusable()
+            .semantics {
+                role = Role.Button
+                contentDescription = description
+                onClick(label = "Press") { onPress(); true }
+                if (onLongPress != null) {
+                    onLongClick(label = "Long press") { onLongPress(); true }
+                }
             }
     )
 }

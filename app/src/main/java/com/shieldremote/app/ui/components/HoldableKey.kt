@@ -79,8 +79,8 @@ fun HoldableKey(
     Box(
         modifier = modifier
             .size(size)
-            .alpha(if (enabled) 1f else 0.38f)
-            .pressMorph(pressed, pressedCorner = 0.3f)
+            .alpha(if (enabled) 1f else 0.5f)
+            .pressMorph(pressed)
             .background(color)
             .drawBehind {
                 val p = ring.value

@@ -1,8 +1,7 @@
 package com.shieldremote.app.ui.components
 
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
@@ -24,13 +22,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -40,7 +36,6 @@ import androidx.compose.ui.unit.dp
 import com.shieldremote.app.apps.AppPreset
 import com.shieldremote.app.apps.AppPresets
 import com.shieldremote.app.apps.AppShortcut
-import com.shieldremote.app.ui.theme.Motion
 import java.util.UUID
 
 /**
@@ -57,10 +52,10 @@ fun AddAppSheet(
 ) {
     val scheme = MaterialTheme.colorScheme
 
-    var name by remember { mutableStateOf(editing?.name ?: "") }
-    var target by remember { mutableStateOf(editing?.launchTarget ?: "") }
-    var color by remember { mutableStateOf(editing?.colorArgb ?: AppPresets.swatches.first()) }
-    var showError by remember { mutableStateOf(false) }
+    var name by rememberSaveable { mutableStateOf(editing?.name ?: "") }
+    var target by rememberSaveable { mutableStateOf(editing?.launchTarget ?: "") }
+    val colorArgb = editing?.colorArgb ?: 0xFF546E7A
+    var showError by rememberSaveable { mutableStateOf(false) }
 
     val canSave = name.isNotBlank() && target.isNotBlank()
 
@@ -95,19 +90,19 @@ fun AddAppSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(0.dp))
+                .clip(MaterialTheme.shapes.extraSmall)
                 .background(scheme.surfaceContainerHigh)
                 .padding(16.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                AppTileIcon(name = name.ifBlank { "?" }, color = Color(color), size = 56.dp, presetId = editing?.presetId)
+                AppTileIcon(name = name.ifBlank { "?" }, size = 56.dp, presetId = editing?.presetId)
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it.take(20); showError = false },
                     singleLine = true,
                     label = { Text("Name") },
                     isError = showError && name.isBlank(),
-                    shape = RoundedCornerShape(0.dp),
+                    shape = MaterialTheme.shapes.extraSmall,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
                     modifier = Modifier.weight(1f)
                 )
@@ -120,17 +115,11 @@ fun AddAppSheet(
                 label = { Text("Package name or link") },
                 isError = showError && target.isBlank(),
                 supportingText = { Text("For example org.xbmc.kodi or https://www.youtube.com") },
-                shape = RoundedCornerShape(0.dp),
+                shape = MaterialTheme.shapes.extraSmall,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 modifier = Modifier.fillMaxWidth()
             )
 
-            Spacer(Modifier.height(10.dp))
-            Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                AppPresets.swatches.forEach { swatch ->
-                    Swatch(Color(swatch), selected = color == swatch) { color = swatch }
-                }
-            }
         }
 
         Spacer(Modifier.height(16.dp))
@@ -146,7 +135,7 @@ fun AddAppSheet(
                             id = editing?.id ?: UUID.randomUUID().toString(),
                             name = name.trim(),
                             launchTarget = target.trim(),
-                            colorArgb = color,
+                            colorArgb = colorArgb,
                             presetId = editing?.presetId
                         )
                     )
@@ -157,33 +146,11 @@ fun AddAppSheet(
 }
 
 @Composable
-private fun Swatch(color: Color, selected: Boolean, onClick: () -> Unit) {
-    val scale = animateFloatAsState(if (selected) 1f else 0.78f, Motion.fastSpatial(), label = "swatch")
-    Box(
-        modifier = Modifier
-            .size(30.dp)
-            .graphicsLayer {
-                scaleX = scale.value
-                scaleY = scale.value
-            }
-            .clip(RoundedCornerShape(0.dp))
-            .background(color)
-            .then(if (selected) Modifier.border(1.dp, MaterialTheme.colorScheme.onSurface, RoundedCornerShape(0.dp)) else Modifier)
-            .clickable(role = Role.RadioButton, onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        if (selected) {
-            Icon(Icons.Rounded.Check, contentDescription = "Selected", tint = Color.White, modifier = Modifier.size(16.dp))
-        }
-    }
-}
-
-@Composable
 private fun PresetTile(preset: AppPreset, added: Boolean, onClick: () -> Unit, modifier: Modifier) {
     val scheme = MaterialTheme.colorScheme
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(0.dp))
+            .clip(MaterialTheme.shapes.extraSmall)
             .background(scheme.surfaceContainerHigh)
             .clickable(enabled = !added, role = Role.Button, onClickLabel = "Add ${preset.name}", onClick = onClick)
             .padding(vertical = 12.dp, horizontal = 4.dp),
@@ -191,12 +158,12 @@ private fun PresetTile(preset: AppPreset, added: Boolean, onClick: () -> Unit, m
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Box(contentAlignment = Alignment.Center) {
-            AppTileIcon(preset.name, Color(preset.colorArgb), size = 48.dp, presetId = preset.id)
+            AppTileIcon(preset.name, size = 48.dp, presetId = preset.id)
             if (added) {
                 Box(
                     modifier = Modifier
                         .size(48.dp)
-                        .clip(RoundedCornerShape(0.dp))
+                        .clip(MaterialTheme.shapes.extraSmall)
                         .background(Color.Black.copy(alpha = 0.6f)),
                     contentAlignment = Alignment.Center
                 ) {

@@ -1,6 +1,7 @@
 package com.shieldremote.app.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,8 +17,9 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -29,7 +31,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -50,18 +51,20 @@ fun RemoteSheet(
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = scheme.surfaceContainerLow,
         contentColor = scheme.onSurface,
-        shape = RoundedCornerShape(0.dp),
+        shape = MaterialTheme.shapes.extraSmall,
+        dragHandle = null,
         // The sheet itself runs under the navigation bar; the content pads for it below.
         contentWindowInsets = { WindowInsets(0, 0, 0, 0) }
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
+                .statusBarsPadding()
                 .imePadding()
                 .navigationBarsPadding()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
-                .padding(bottom = 24.dp)
+                .padding(top = 12.dp, bottom = 24.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -69,19 +72,17 @@ fun RemoteSheet(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        title.uppercase(),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = scheme.onSurfaceVariant
+                        text = title,
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = scheme.onSurface
                     )
                     if (subtitle != null) {
-                        Spacer(Modifier.height(8.dp))
+                        Spacer(Modifier.height(6.dp))
                         Text(
-                            subtitle,
-                            style = MaterialTheme.typography.headlineSmall,
-                            color = scheme.onSurface
+                            text = subtitle,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = scheme.onSurfaceVariant
                         )
-                    } else {
-                        Spacer(Modifier.height(4.dp))
                     }
                 }
                 if (action != null) {
@@ -105,12 +106,16 @@ fun SectionLabel(text: String, modifier: Modifier = Modifier) {
     )
 }
 
-/** Rows in a group are separated by a 1dp rule, not by nested cards. */
-fun groupShape(index: Int, count: Int): Shape = RoundedCornerShape(0.dp)
-
+/** Rows sit on one surface with a visible 1dp hairline between them, never nested cards. */
 @Composable
 fun Group(content: @Composable ColumnScope.() -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(1.dp), content = content)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.outlineVariant),
+        verticalArrangement = Arrangement.spacedBy(1.dp),
+        content = content
+    )
 }
 
 /** One row of a [Group]: plain icon, title, optional subtitle, optional trailing control. */
@@ -125,16 +130,27 @@ fun GroupRow(
     iconTint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     iconBackground: Color = Color.Transparent,
     role: Role = Role.Button,
+    toggleState: Boolean? = null,
+    enabled: Boolean = true,
     onClick: (() -> Unit)? = null,
     below: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null
 ) {
     val scheme = MaterialTheme.colorScheme
+    val interaction = when {
+        toggleState != null -> Modifier.toggleable(
+            value = toggleState,
+            enabled = enabled,
+            role = Role.Switch
+        ) { onClick?.invoke() }
+        onClick != null -> Modifier.clickable(enabled = enabled, role = role, onClick = onClick)
+        else -> Modifier
+    }
     Column(
         modifier = modifier
             .fillMaxWidth()
             .background(scheme.surfaceContainer)
-            .then(if (onClick != null) Modifier.clickable(role = role, onClick = onClick) else Modifier)
+            .then(interaction)
             .padding(horizontal = 16.dp, vertical = 14.dp)
     ) {
         Row(
@@ -143,7 +159,23 @@ fun GroupRow(
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             if (icon != null) {
-                Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(18.dp))
+                if (iconBackground != Color.Transparent) {
+                    Box(
+                        modifier = Modifier
+                            .size(32.dp)
+                            .background(iconBackground, MaterialTheme.shapes.small),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            icon,
+                            contentDescription = null,
+                            tint = iconTint,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                } else {
+                    Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(18.dp))
+                }
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)

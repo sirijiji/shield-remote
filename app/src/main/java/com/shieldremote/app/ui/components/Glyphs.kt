@@ -1,5 +1,7 @@
 package com.shieldremote.app.ui.components
 
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.LocalContentColor
@@ -33,14 +35,17 @@ private fun GlyphCanvas(
     }
 }
 
-/** ◁ Back: a filled triangle with a flat right edge. */
+/** ◁ Back: a filled triangle with a flat right edge; mirrors in RTL. */
 @Composable
 fun GlyphBack(size: Dp = 24.dp, tint: Color = LocalContentColor.current, modifier: Modifier = Modifier) {
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     GlyphCanvas(size, tint, modifier) { s ->
+        val tipX = if (rtl) 0.70f else 0.30f
+        val baseX = if (rtl) 0.30f else 0.70f
         val p = Path().apply {
-            moveTo(s * 0.30f, s * 0.50f)
-            lineTo(s * 0.70f, s * 0.18f)
-            lineTo(s * 0.70f, s * 0.82f)
+            moveTo(s * tipX, s * 0.50f)
+            lineTo(s * baseX, s * 0.18f)
+            lineTo(s * baseX, s * 0.82f)
             close()
         }
         drawPath(p, tint)
@@ -73,15 +78,18 @@ fun GlyphMenu(size: Dp = 24.dp, tint: Color = LocalContentColor.current, modifie
     }
 }
 
-/** ◀◀ Rewind. */
+/** ◀◀ Rewind; mirrors in RTL. */
 @Composable
 fun GlyphRewind(size: Dp = 24.dp, tint: Color = LocalContentColor.current, modifier: Modifier = Modifier) {
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     GlyphCanvas(size, tint, modifier) { s ->
         listOf(0.16f, 0.50f).forEach { x ->
+            val tipX = if (rtl) 1f - x else x
+            val baseX = if (rtl) 1f - (x + 0.26f) else x + 0.26f
             val p = Path().apply {
-                moveTo(s * x, s * 0.50f)
-                lineTo(s * (x + 0.26f), s * 0.22f)
-                lineTo(s * (x + 0.26f), s * 0.78f)
+                moveTo(s * tipX, s * 0.50f)
+                lineTo(s * baseX, s * 0.22f)
+                lineTo(s * baseX, s * 0.78f)
                 close()
             }
             drawPath(p, tint)
@@ -89,15 +97,18 @@ fun GlyphRewind(size: Dp = 24.dp, tint: Color = LocalContentColor.current, modif
     }
 }
 
-/** ▶▶ Fast-forward. */
+/** ▶▶ Fast-forward; mirrors in RTL. */
 @Composable
 fun GlyphForward(size: Dp = 24.dp, tint: Color = LocalContentColor.current, modifier: Modifier = Modifier) {
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     GlyphCanvas(size, tint, modifier) { s ->
         listOf(0.74f, 0.40f).forEach { x ->
+            val tipX = if (rtl) 1f - x else x
+            val baseX = if (rtl) 1f - (x - 0.26f) else x - 0.26f
             val p = Path().apply {
-                moveTo(s * x, s * 0.50f)
-                lineTo(s * (x - 0.26f), s * 0.22f)
-                lineTo(s * (x - 0.26f), s * 0.78f)
+                moveTo(s * tipX, s * 0.50f)
+                lineTo(s * baseX, s * 0.22f)
+                lineTo(s * baseX, s * 0.78f)
                 close()
             }
             drawPath(p, tint)

@@ -2,9 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Shield Remote — SHIELD-style redesign</title>
 <style>
   :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
   body {
     margin: 0;
     padding: 40px 32px 56px;
@@ -13,52 +15,73 @@
     font: 400 14px/1.5 Roboto, -apple-system, "Segoe UI", sans-serif;
   }
   header { max-width: 1180px; margin: 0 auto 28px; }
-  .eyebrow { font-size: 12px; letter-spacing: .5px; color: #9E9E9E; }
-  h1 { font-size: 34px; font-weight: 400; margin: 8px 0 10px; }
+  h1 { font-size: 34px; font-weight: 400; margin: 0 0 10px; }
   p { color: #9E9E9E; margin: 0; max-width: 70ch; }
-  .rule { height: 1px; background: #3A3A3A; margin: 26px 0; }
-  .row { display: flex; gap: 16px; max-width: 1180px; margin: 0 auto; align-items: flex-start; }
-  figure { flex: 1; margin: 0; }
-  figure img { width: 100%; display: block; background: #1A1A1A; border-radius: 6px; }
+  code { color: #FFFFFF; font: 500 0.95em/1.4 ui-monospace, "SFMono-Regular", Consolas, monospace; }
+  .rule { height: 1px; background: #6A6A6A; margin: 26px 0; }
+  .row {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 16px;
+    max-width: 1180px;
+    margin: 0 auto;
+    align-items: start;
+  }
+  figure { margin: 0; }
+  figure img { width: 100%; height: auto; display: block; background: #1A1A1A; border-radius: 6px; }
   figcaption { margin-top: 10px; font-size: 12px; color: #9E9E9E; }
   .meta {
     max-width: 1180px; margin: 30px auto 0; display: grid;
-    grid-template-columns: repeat(5, 1fr); gap: 16px; font-size: 12px; color: #9E9E9E;
+    grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; font-size: 12px; color: #9E9E9E;
   }
   .meta b { display: block; color: #FFFFFF; font-weight: 500; margin-bottom: 3px; }
-  .sw { display:inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: -1px; margin-right: 6px; }
+  .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: -1px; margin-right: 6px; }
+  @media (max-width: 760px) {
+    body { padding: 28px 16px 40px; }
+    h1 { font-size: 28px; }
+    .row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; }
+    .meta { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; }
+  }
+  @media (max-width: 360px) {
+    .row { grid-template-columns: 1fr; }
+  }
 </style>
 </head>
 <body>
   <header>
-    <div class="eyebrow">Shield Remote · com.shieldremote.app</div>
     <h1>Same language as the SHIELD app</h1>
-    <p>Three flat grey bars, one large trackpad slab, two plain key rows. Hairlines instead of cards,
-       drawn nav/transport glyphs instead of an icon font, and NVIDIA green only where something is
-       live.</p>
+    <p>Shield Remote is published as <code>com.shieldremote.app</code>. Three flat grey bars, one large
+       trackpad slab and two plain key rows, with a squared settings sheet. Hairlines replace cards,
+       nav and transport glyphs are drawn on a 24-unit grid instead of taken from an icon font, and
+       NVIDIA green marks only live or primary states. A daily power-off schedule sits in Settings
+       beside the theme and app controls.</p>
   </header>
 
   <div class="rule"></div>
 
   <div class="row">
     <figure>
-      <img src="screens/01-trackpad.png" alt="Trackpad mode">
+      <img src="screens/01-trackpad.png" alt="Trackpad mode, connected to Living Room TV">
       <figcaption>Trackpad · connected</figcaption>
     </figure>
     <figure>
-      <img src="screens/02-dpad.png" alt="D-pad mode">
+      <img src="screens/02-dpad.png" alt="D-pad mode, connected">
       <figcaption>D-pad · connected</figcaption>
     </figure>
     <figure>
-      <img src="screens/03-apps.png" alt="Apps drawer open">
+      <img src="screens/03-apps.png" alt="Apps drawer open above the D-pad">
       <figcaption>Apps drawer</figcaption>
     </figure>
     <figure>
-      <img src="screens/04-settings.png" alt="Settings sheet">
+      <img src="screens/04-settings.png" alt="Settings sheet with neutral toggles and segmented choices">
       <figcaption>Settings</figcaption>
     </figure>
     <figure>
-      <img src="screens/05-light.png" alt="Light theme">
+      <img src="screens/06-schedule.png" alt="Daily power-off schedule in Settings">
+      <figcaption>Settings · schedule</figcaption>
+    </figure>
+    <figure>
+      <img src="screens/05-light.png" alt="Light theme D-pad screen">
       <figcaption>Light theme</figcaption>
     </figure>
   </div>
@@ -66,7 +89,7 @@
   <div class="meta">
     <div><b>Bars</b><span class="sw" style="background:#1E1E1E"></span>#1E1E1E · rows #1A1A1A</div>
     <div><b>Pad</b><span class="sw" style="background:#2B2B2B"></span>#2B2B2B · 6dp radius</div>
-    <div><b>Signal</b><span class="sw" style="background:#76B900"></span>#76B900 · live only</div>
+    <div><b>Signal</b><span class="sw" style="background:#76B900"></span>#76B900 · live and primary only</div>
     <div><b>Type</b>Platform face, regular weight</div>
     <div><b>Glyphs</b>Drawn on a 24-unit grid</div>
   </div>

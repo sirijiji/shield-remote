@@ -3,6 +3,7 @@ package com.shieldremote.app.ui.components
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -16,8 +17,8 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ripple
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -38,8 +39,8 @@ import com.shieldremote.app.ui.theme.Motion
 data class SegmentOption<T>(val value: T, val label: String, val icon: ImageVector? = null)
 
 /**
- * Segmented choice for the settings sheet: a recessed track with a white selected cell, in the
- * spirit of the SHIELD app's flat grey controls.
+ * Segmented choice for the settings sheet: a recessed grey track with an ink selected cell and a
+ * green selection outline, using the shared shape tokens.
  */
 @Composable
 fun <T> SegmentedPills(
@@ -47,7 +48,7 @@ fun <T> SegmentedPills(
     selected: T,
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
-    height: Dp = 40.dp,
+    height: Dp = 48.dp,
     trackColor: Color = MaterialTheme.colorScheme.surfaceContainerHighest
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -59,7 +60,7 @@ fun <T> SegmentedPills(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(height)
-                .clip(RoundedCornerShape(4.dp))
+                .clip(MaterialTheme.shapes.small)
                 .background(trackColor)
                 .padding(2.dp)
         ) {
@@ -71,15 +72,16 @@ fun <T> SegmentedPills(
                     .offset { IntOffset(x.roundToPx(), 0) }
                     .fillMaxHeight()
                     .fillMaxWidth(1f / options.size)
-                    .clip(RoundedCornerShape(3.dp))
-                    .background(scheme.onSurface)
+                    .clip(MaterialTheme.shapes.extraSmall)
+                    .background(scheme.surfaceContainerLow)
+                    .border(1.dp, scheme.primary, MaterialTheme.shapes.extraSmall)
             )
 
             Row(modifier = Modifier.fillMaxSize().selectableGroup()) {
                 options.forEach { option ->
                     val isSelected = option.value == selected
                     val tint by animateColorAsState(
-                        targetValue = if (isSelected) scheme.surface else scheme.onSurfaceVariant,
+                        targetValue = if (isSelected) scheme.onSurface else scheme.onSurfaceVariant,
                         animationSpec = Motion.effects(),
                         label = "segmentTint"
                     )
@@ -90,7 +92,7 @@ fun <T> SegmentedPills(
                             .selectable(
                                 selected = isSelected,
                                 interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
+                                indication = ripple(),
                                 role = Role.RadioButton
                             ) {
                                 if (!isSelected) {
@@ -132,7 +134,7 @@ fun ModeSwitch(
         selected = mode,
         onSelect = onModeChange,
         modifier = modifier,
-        height = 40.dp,
+        height = 48.dp,
         trackColor = trackColor
     )
 }

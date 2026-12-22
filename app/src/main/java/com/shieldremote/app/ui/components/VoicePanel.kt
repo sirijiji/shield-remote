@@ -111,7 +111,7 @@ fun VoicePanel(
             icon = Icons.Rounded.Stop,
             description = "Stop listening",
             onClick = onStop,
-            size = 44.dp,
+            size = 48.dp,
             iconSize = 18.dp,
             contentColor = scheme.onSurface
         )

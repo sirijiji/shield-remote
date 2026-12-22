@@ -154,7 +154,7 @@ fun IconSurface(
     description: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    size: Dp = 46.dp,
+    size: Dp = 48.dp,
     iconSize: Dp = 20.dp,
     color: Color = Color.Transparent,
     contentColor: Color = MaterialTheme.colorScheme.onSurface,

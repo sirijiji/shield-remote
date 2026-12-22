@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -46,7 +47,7 @@ fun ModeBar(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(44.dp)
+            .height(48.dp)
             .background(scheme.surfaceContainer)
     ) {
         BarGlyphKey(
@@ -60,8 +61,9 @@ fun ModeBar(
         Row(
             modifier = Modifier
                 .align(Alignment.Center)
+                .fillMaxHeight()
                 .clickable(role = Role.Button, enabled = enabled) { menu = true }
-                .padding(horizontal = 10.dp, vertical = 8.dp),
+                .padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
@@ -94,7 +96,7 @@ fun ModeBar(
     }
 }
 
-/** 44dp ghost key for a bar, drawing a glyph instead of a Material icon. */
+/** 48dp ghost key for a bar, drawing a glyph instead of a Material icon. */
 @Composable
 private fun BarGlyphKey(
     description: String,
@@ -106,7 +108,7 @@ private fun BarGlyphKey(
 ) {
     PressSurface(
         onClick = onClick,
-        modifier = modifier.size(44.dp),
+        modifier = modifier.size(48.dp),
         color = Color.Transparent,
         contentColor = tint,
         enabled = enabled,

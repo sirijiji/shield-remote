@@ -1,5 +1,17 @@
 package com.shieldremote.app.ui.components
 
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -10,7 +22,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -90,7 +101,7 @@ fun TypePanel(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(0.dp))
+            .clip(MaterialTheme.shapes.extraSmall)
             .background(scheme.surfaceContainer)
             .padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -124,7 +135,7 @@ fun TypePanel(
                         maxLines = 1
                     )
                 },
-                shape = RoundedCornerShape(0.dp),
+                shape = MaterialTheme.shapes.extraSmall,
                 colors = TextFieldDefaults.colors(
                     focusedContainerColor = scheme.surfaceContainerHighest,
                     unfocusedContainerColor = scheme.surfaceContainerHighest,
@@ -141,7 +152,7 @@ fun TypePanel(
                 icon = Icons.Rounded.Close,
                 description = "Close typing",
                 onClick = { close() },
-                size = 44.dp,
+                size = 48.dp,
                 color = Color.Transparent,
                 contentColor = scheme.onSurfaceVariant
             )
@@ -182,7 +193,7 @@ fun TypePanel(
     }
 }
 
-/** Delete key: fires immediately and keeps repeating while held. */
+/** Delete key: fires immediately and keeps repeating while held; keyboard and TalkBack can use it too. */
 @Composable
 private fun HoldKey(
     description: String,
@@ -192,16 +203,38 @@ private fun HoldKey(
     val scheme = MaterialTheme.colorScheme
     val scope = rememberCoroutineScope()
     var pressed by remember { mutableStateOf(false) }
+    var focused by remember { mutableStateOf(false) }
+
+    fun repeatFor(millis: Long) {
+        scope.launch {
+            val job = launchKeyRepeat(initialDelayMs = 400L, intervalMs = 70L, fireFirst = true, tick = onTick)
+            delay(millis)
+            job.cancel()
+        }
+    }
 
     Row(
         modifier = modifier
             .height(52.dp)
             .pressMorph(pressed)
+            .then(if (focused) Modifier.border(1.dp, scheme.primary) else Modifier)
             .background(scheme.surfaceContainerHighest)
             .semantics {
                 contentDescription = description
                 role = Role.Button
+                onClick(label = "Delete a character") { onTick(); true }
+                onLongClick(label = "Delete repeatedly") { repeatFor(900L); true }
             }
+            .onFocusChanged { focused = it.isFocused }
+            .onKeyEvent { event ->
+                if (event.type == KeyEventType.KeyDown &&
+                    (event.key == Key.Enter || event.key == Key.Spacebar)
+                ) {
+                    onTick()
+                    true
+                } else false
+            }
+            .focusable()
             .pointerInput(Unit) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)

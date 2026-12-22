@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -70,7 +69,7 @@ fun DevicePickerSheet(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(0.dp))
+                    .clip(MaterialTheme.shapes.extraSmall)
                     .background(scheme.surfaceContainerHigh)
                     .padding(18.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -119,7 +118,7 @@ fun DevicePickerSheet(
                 onValueChange = { ipInput = it.trim() },
                 singleLine = true,
                 placeholder = { Text("192.168.1.100") },
-                shape = RoundedCornerShape(0.dp),
+                shape = MaterialTheme.shapes.extraSmall,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
                 keyboardActions = KeyboardActions(onGo = { if (ipInput.isNotEmpty()) onConnect(ipInput, null) }),
                 modifier = Modifier.weight(1f)

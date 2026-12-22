@@ -1,5 +1,6 @@
 package com.shieldremote.app.ui.components
 
+import com.shieldremote.app.ui.theme.TileInitialTextStyle
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -11,7 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -31,10 +31,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.vector.PathParser
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.shieldremote.app.apps.AppShortcut
 import com.shieldremote.app.apps.BrandIcons
 
@@ -55,7 +53,6 @@ fun appInitials(name: String): String {
 @Composable
 fun AppTileIcon(
     name: String,
-    color: Color,
     modifier: Modifier = Modifier,
     size: Dp = TileSize,
     presetId: String? = null
@@ -69,7 +66,7 @@ fun AppTileIcon(
     Box(
         modifier = modifier
             .size(size)
-            .clip(RoundedCornerShape(4.dp))
+            .clip(MaterialTheme.shapes.small)
             .background(scheme.surfaceContainerHigh),
         contentAlignment = Alignment.Center
     ) {
@@ -84,9 +81,7 @@ fun AppTileIcon(
             Text(
                 text = appInitials(name),
                 color = scheme.onSurface,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Medium,
-                letterSpacing = 1.sp
+                style = TileInitialTextStyle
             )
         }
     }
@@ -187,7 +182,7 @@ private fun AppButton(
             enabled = enabled,
             modifier = Modifier.size(TileSize)
         ) {
-            AppTileIcon(shortcut.name, Color(shortcut.colorArgb), size = TileSize, presetId = shortcut.presetId)
+            AppTileIcon(shortcut.name, size = TileSize, presetId = shortcut.presetId)
         }
 
         DropdownMenu(
@@ -218,6 +213,6 @@ private fun MenuItem(
     DropdownMenuItem(
         text = { Text(text, color = color, style = MaterialTheme.typography.bodyMedium) },
         onClick = onClick,
-        modifier = Modifier.height(44.dp)
+        modifier = Modifier.height(48.dp)
     )
 }

@@ -7,9 +7,9 @@ restyled to match **NVIDIA's own SHIELD TV remote app** and re-published under a
 The protocol, pairing, discovery and key handling are the upstream implementation; the visual layer,
 the app name and the package are not.
 
-| Trackpad | D-pad | Apps | Settings | Light |
-| --- | --- | --- | --- | --- |
-| ![](docs/screens/01-trackpad.png) | ![](docs/screens/02-dpad.png) | ![](docs/screens/03-apps.png) | ![](docs/screens/04-settings.png) | ![](docs/screens/05-light.png) |
+| Trackpad | D-pad | Apps | Settings | Schedule | Light |
+| --- | --- | --- | --- | --- | --- |
+| ![Trackpad mode, connected](docs/screens/01-trackpad.png) | ![D-pad mode, connected](docs/screens/02-dpad.png) | ![Apps drawer open](docs/screens/03-apps.png) | ![Settings sheet](docs/screens/04-settings.png) | ![Scheduled power-off in Settings](docs/screens/06-schedule.png) | ![Light theme D-pad](docs/screens/05-light.png) |
 
 ## Features
 
@@ -29,6 +29,8 @@ the app name and the package are not.
 - **Volume** — mute from the top bar; volume up/down from the phone's hardware keys (on by default).
 - **Quick Settings tile** — jump into the remote from the notification shade.
 - **Themes** — dark, light, system, optional pure black for OLED, optional wallpaper colours.
+- **Scheduled power-off** — pick a time in Settings → Schedule to send Power to the selected TV every day, even when the app is closed. The alarm is rescheduled after firing and after reboot; allow **Alarms & reminders** on Android 12+ for exact timing.
+- **Updates** — manual check in Settings; automatic check once per app start is optional and off by default.
 
 ## Requirements
 
@@ -119,22 +121,30 @@ share pairing credentials with `com.ryzen.tvremote`.
 ## Design
 
 The look follows NVIDIA's own SHIELD remote app: three flat grey bars, a large trackpad slab, and
-two plain key rows. No shadows, no gradients, no cards — structure comes from 1dp hairlines, and
-**NVIDIA green** (`#76B900`) is the only colour, used only where something is live (connected,
-selected, primary action).
+two plain key rows. No shadows, no gradients, no cards. Structure comes from 1dp hairlines and a
+stack of greys; **NVIDIA green** (`#76B900` dark, `#3A6100` light) marks live and primary states
+only: connected status, the selected segment, an active pad press, pairing focus and the primary
+action. Settings toggles are neutral ink blocks, and off states keep a visible boundary.
 
 | Token | Dark | Light |
 | --- | --- | --- |
-| Canvas | `#141414` | `#F5F5F5` |
-| Bars | `#1E1E1E` | `#F0F0F0` |
-| Trackpad / D-pad | `#2B2B2B` | `#E2E2E2` |
+| Canvas | `#141414` | `#E2E2E2` |
+| Bars | `#1E1E1E` | `#FFFFFF` |
+| Trackpad / D-pad | `#2B2B2B` | `#C9C9C9` |
 | Ink | `#FFFFFF` | `#121212` |
-| Accent | `#76B900` | `#4F7A00` |
+| Accent | `#76B900` | `#3A6100` |
+| Hairlines | `#6A6A6A` | `#808080` |
 
-Radii are 4–6dp (the D-pad is a circle), the typeface is the platform face at regular weight, and
-the nav/transport glyphs are drawn directly rather than pulled from an icon font. The reference, the
-token tables, the deliberate deviations and the pre-delivery checklist are in
-**[DESIGN.md](DESIGN.md)**.
+Surfaces stay square: buttons, sheets, fields and pairing cells use the shared 0dp shape token; the
+trackpad and app tiles use 4–6dp tokens, the segmented selector 4dp, and the D-pad is the only
+circle. The typeface is the platform face at regular weight, and the nav/transport glyphs are drawn
+directly rather than pulled from an icon font. Connection status and toggle states are exposed to
+accessibility services; the D-pad has five focusable zones, the trackpad exposes keyboard and custom
+actions, and every key target is at least 48dp. Expanded portrait windows centre the remote in a
+560dp console; wide, short landscape windows move the control deck to a side pane. The launch window
+matches the saved dark (`#141414`) or light (`#E2E2E2`) theme, and release builds enable R8
+minification and resource shrinking. The reference, the token tables, the deliberate deviations and
+the pre-delivery checklist are in **[DESIGN.md](DESIGN.md)**.
 
 ## How it works
 
@@ -158,6 +168,9 @@ app/src/main/java/com/shieldremote/app/
     DiscoveryManager.kt        mDNS/NsdManager discovery
     KeyManagerHelper.kt        TLS context, certificate storage
     RemoteKey.kt               key enum
+  schedule/
+    PowerOffSchedule.kt        daily alarm, next-time math, exact-alarm access
+    PowerOffReceiver.kt        background Power key on alarm, boot reschedule
   ui/
     MainViewModel.kt           connection state, prefs, shortcuts
     components/                the visual layer (see DESIGN.md)
@@ -187,11 +200,17 @@ disable "wake on power and Netflix buttons only".
 **App shortcuts do nothing.** The TV only opens links its installed apps declare. Shortcuts added by
 package name require the app to be installed on the TV.
 
+**Scheduled power-off arrives late.** On Android 12+, allow **Alarms & reminders** for Shield Remote
+(Settings → Apps → Shield Remote → Alarms & reminders). Without that grant Android falls back to an
+inexact alarm that can be delayed while the phone is idle. The schedule sends the same **Power** key
+as the top-bar button; if the TV is already off and wake-on-power is enabled, it may turn on instead.
+
 ## Privacy
 
 No analytics, no ads, no third-party servers. The pairing key stays in the Android Keystore; TV
 names, IPs and shortcuts stay in local SharedPreferences. The only network traffic is to your TV on
-the local network — plus an optional GitHub release check, which can be ignored.
+the local network plus a GitHub release check: automatic checking is off by default and can be
+enabled or run manually in Settings.
 
 ## Credits
 
@@ -209,5 +228,6 @@ the local network — plus an optional GitHub release check, which can be ignore
 
 ## License
 
-Apache License 2.0 — see [LICENSE](LICENSE). As a derivative of the upstream project, the original
-copyright and license notices are retained.
+MIT + NO CLAUDE License (MITNC-1.0) — see [LICENSE](LICENSE). The upstream implementation this fork
+is based on is Apache-2.0; the original copyright and license notices are retained in the credits
+and source history.

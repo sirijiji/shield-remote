@@ -15,11 +15,11 @@ import androidx.compose.ui.unit.dp
 import com.shieldremote.app.ui.ThemeMode
 
 /**
- * SHIELD geometry: the trackpad carries a small 6dp radius, buttons stay squarish, and the D-pad is
- * the only true circle. Nothing is a pill.
+ * SHIELD geometry tokens. extraSmall is the square surface used by sheets, fields, buttons and
+ * pairing cells; small/medium carry tile and pad corners; the D-pad is the only true circle.
  */
 private val RemoteShapes = Shapes(
-    extraSmall = RoundedCornerShape(2.dp),
+    extraSmall = RoundedCornerShape(0.dp),
     small = RoundedCornerShape(4.dp),
     medium = RoundedCornerShape(6.dp),
     large = RoundedCornerShape(8.dp),

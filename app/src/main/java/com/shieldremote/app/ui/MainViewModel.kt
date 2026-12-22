@@ -19,6 +19,7 @@ import com.shieldremote.app.protocol.ImeField
 import com.shieldremote.app.protocol.KeyDirection
 import com.shieldremote.app.protocol.RemoteKey
 import com.shieldremote.app.protocol.VolumeState
+import com.shieldremote.app.schedule.PowerOffSchedule
 import com.shieldremote.app.update.AppUpdateInfo
 import com.shieldremote.app.update.UpdateChecker
 import com.shieldremote.app.voice.VoiceRecorder
@@ -42,7 +43,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     companion object {
         private const val TAG = "MainViewModel"
-        private const val PREFS_NAME = "tv_remote_prefs"
+        const val PREFS_NAME = "tv_remote_prefs"
         private const val KEY_LAST_IP = "last_tv_ip"
         private const val KEY_LAST_NAME = "last_tv_name"
         private const val KEY_AMOLED_MODE = "is_amoled_mode"
@@ -52,10 +53,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         private const val KEY_HAPTICS = "haptics_enabled"
         private const val KEY_VOLUME_KEYS = "volume_keys_control_tv"
         private const val KEY_AUTO_KEYBOARD = "auto_keyboard"
+        private const val KEY_AUTO_UPDATE = "auto_update_check"
         private const val KEY_MARKET_LAUNCH_BROKEN = "market_launch_broken_"
         /** How long the TV keeps lending its mic to apps after the voice key. */
         private const val TV_MIC_WINDOW_MS = 13_000L
-        private const val KEY_THEME_MODE = "theme_mode"
+        const val KEY_THEME_MODE = "theme_mode"
         private const val KEY_DYNAMIC_COLOR = "dynamic_color"
         const val DEFAULT_IP = ""
         const val DEFAULT_NAME = "Android TV"
@@ -96,6 +98,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _autoKeyboard = MutableStateFlow(prefs.getBoolean(KEY_AUTO_KEYBOARD, true))
     val autoKeyboard: StateFlow<Boolean> = _autoKeyboard.asStateFlow()
+
+    private val _autoUpdateCheck = MutableStateFlow(prefs.getBoolean(KEY_AUTO_UPDATE, false))
+    val autoUpdateCheck: StateFlow<Boolean> = _autoUpdateCheck.asStateFlow()
+
+    private val _powerOffEnabled = MutableStateFlow(prefs.getBoolean(PowerOffSchedule.KEY_ENABLED, false))
+    val powerOffEnabled: StateFlow<Boolean> = _powerOffEnabled.asStateFlow()
+
+    private val _powerOffMinute = MutableStateFlow(
+        prefs.getInt(PowerOffSchedule.KEY_MINUTE, PowerOffSchedule.DEFAULT_MINUTE)
+            .coerceIn(0, 23 * 60 + 59)
+    )
+    val powerOffMinute: StateFlow<Int> = _powerOffMinute.asStateFlow()
 
     // ---- UI state ----------------------------------------------------------------------------
 
@@ -222,7 +236,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
         viewModelScope.launch {
             delay(2500L)
-            checkForUpdates(manual = false)
+            if (_autoUpdateCheck.value) checkForUpdates(manual = false)
+        }
+
+        // Re-arm the daily alarm after app updates or if the user changed the TV.
+        if (_powerOffEnabled.value) {
+            PowerOffSchedule.schedule(getApplication(), _powerOffMinute.value)
         }
     }
 
@@ -283,6 +302,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         inForeground = true
         discoveryManager.startDiscovery()
         if (_currentIp.value.isNotEmpty()) connectToTv(_currentIp.value)
+        if (_powerOffEnabled.value) {
+            PowerOffSchedule.schedule(getApplication(), _powerOffMinute.value)
+        }
     }
 
     fun onBackground() {
@@ -557,6 +579,33 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun setAutoKeyboard(enabled: Boolean) {
         _autoKeyboard.value = enabled
         prefs.edit().putBoolean(KEY_AUTO_KEYBOARD, enabled).apply()
+    }
+
+    fun setAutoUpdateCheck(enabled: Boolean) {
+        _autoUpdateCheck.value = enabled
+        prefs.edit().putBoolean(KEY_AUTO_UPDATE, enabled).apply()
+    }
+
+    fun setPowerOffEnabled(enabled: Boolean) {
+        val active = enabled && _currentIp.value.isNotEmpty()
+        _powerOffEnabled.value = active
+        prefs.edit().putBoolean(PowerOffSchedule.KEY_ENABLED, active).apply()
+        if (active) {
+            val app = getApplication<Application>()
+            PowerOffSchedule.schedule(app, _powerOffMinute.value)
+            PowerOffSchedule.requestExactAlarmAccess(app)
+        } else {
+            PowerOffSchedule.cancel(getApplication())
+        }
+    }
+
+    fun setPowerOffMinute(minuteOfDay: Int) {
+        val minute = minuteOfDay.coerceIn(0, 23 * 60 + 59)
+        _powerOffMinute.value = minute
+        prefs.edit().putInt(PowerOffSchedule.KEY_MINUTE, minute).apply()
+        if (_powerOffEnabled.value) {
+            PowerOffSchedule.schedule(getApplication(), minute)
+        }
     }
 
     fun setVolumeKeysControlTv(enabled: Boolean) {
