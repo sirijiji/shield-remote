@@ -1,0 +1,268 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2027-01-01T20:30:00Z",
+  "title": "Design System: Shield Remote",
+  "extensions": {
+    "colorMeta": {
+      "accent": {
+        "role": "primary",
+        "displayName": "Shield Green",
+        "canonical": "#76B900",
+        "tonalRamp": [
+          "#1B2B00",
+          "#2E4A00",
+          "#416800",
+          "#548600",
+          "#67A400",
+          "#7BC300",
+          "#A4DC4D",
+          "#D3F0A3"
+        ]
+      },
+      "accent-light": {
+        "role": "primary",
+        "displayName": "Shield Green Light",
+        "canonical": "#3A6100",
+        "tonalRamp": [
+          "#101C00",
+          "#1E3200",
+          "#2C4800",
+          "#3A6100",
+          "#4D7D00",
+          "#619A00",
+          "#8ABF45",
+          "#C8E5A0"
+        ]
+      },
+      "on-accent": {
+        "role": "primary",
+        "displayName": "On Accent",
+        "canonical": "#0C1600"
+      },
+      "canvas-dark": {
+        "role": "neutral",
+        "displayName": "Canvas Dark",
+        "canonical": "#141414"
+      },
+      "canvas-light": {
+        "role": "neutral",
+        "displayName": "Canvas Light",
+        "canonical": "#E2E2E2"
+      },
+      "surface-dark": {
+        "role": "neutral",
+        "displayName": "Surface Dark",
+        "canonical": "#1E1E1E"
+      },
+      "surface-light": {
+        "role": "neutral",
+        "displayName": "Surface Light",
+        "canonical": "#FFFFFF"
+      },
+      "surface-low-dark": {
+        "role": "neutral",
+        "displayName": "Surface Low Dark",
+        "canonical": "#1A1A1A"
+      },
+      "surface-low-light": {
+        "role": "neutral",
+        "displayName": "Surface Low Light",
+        "canonical": "#F4F4F4"
+      },
+      "surface-high-dark": {
+        "role": "neutral",
+        "displayName": "Surface High Dark",
+        "canonical": "#2B2B2B"
+      },
+      "surface-high-light": {
+        "role": "neutral",
+        "displayName": "Surface High Light",
+        "canonical": "#C9C9C9"
+      },
+      "ink-dark": {
+        "role": "neutral",
+        "displayName": "Ink Dark",
+        "canonical": "#FFFFFF"
+      },
+      "ink-light": {
+        "role": "neutral",
+        "displayName": "Ink Light",
+        "canonical": "#121212"
+      },
+      "muted-dark": {
+        "role": "neutral",
+        "displayName": "Muted Dark",
+        "canonical": "#9E9E9E"
+      },
+      "muted-light": {
+        "role": "neutral",
+        "displayName": "Muted Light",
+        "canonical": "#4E4E4E"
+      },
+      "outline-dark": {
+        "role": "neutral",
+        "displayName": "Outline Dark",
+        "canonical": "#767676"
+      },
+      "outline-light": {
+        "role": "neutral",
+        "displayName": "Outline Light",
+        "canonical": "#6A6A6A"
+      },
+      "hairline-dark": {
+        "role": "neutral",
+        "displayName": "Hairline Dark",
+        "canonical": "#6A6A6A"
+      },
+      "hairline-light": {
+        "role": "neutral",
+        "displayName": "Hairline Light",
+        "canonical": "#808080"
+      },
+      "error-dark": {
+        "role": "error",
+        "displayName": "Error Dark",
+        "canonical": "#E5484D"
+      },
+      "error-light": {
+        "role": "error",
+        "displayName": "Error Light",
+        "canonical": "#C62828"
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Large display moments; Light 36sp with zero tracking."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Screen and sheet titles; Regular 24sp."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Device name, mode label, settings row titles; 16sp."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Descriptions and connection copy; 14sp."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Button labels, section labels and compact metadata; Medium 14sp."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "spatial",
+        "value": "spring(dampingRatio=1, stiffness=1200)",
+        "purpose": "General spacial motion without overshoot."
+      },
+      {
+        "name": "fast-spatial",
+        "value": "spring(dampingRatio=1, stiffness=1800)",
+        "purpose": "Press feedback and fast toggles."
+      },
+      {
+        "name": "effects",
+        "value": "spring(dampingRatio=1, stiffness=2600)",
+        "purpose": "Color and visibility changes."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "expanded",
+        "value": "600dp"
+      },
+      {
+        "name": "console-max",
+        "value": "560dp"
+      },
+      {
+        "name": "side-pane",
+        "value": "260dp"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Square 52dp filled green primary action with press shrink and ripple.",
+      "html": "<button class=\"ds-btn-primary\">Try again</button>",
+      "css": ".ds-btn-primary { height: 52px; padding: 0 20px; background: #76B900; color: #0C1600; border: 0; border-radius: 0; font: 500 14px/1.43 Roboto, sans-serif; letter-spacing: 0.3px; } .ds-btn-primary:hover { background: #86CC00; } .ds-btn-primary:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 2px; } .ds-btn-primary:active { transform: scale(0.97); }"
+    },
+    {
+      "name": "Tonal Button",
+      "kind": "button",
+      "refersTo": "button-tonal",
+      "description": "Square 52dp outline button for secondary actions.",
+      "html": "<button class=\"ds-btn-tonal\">Choose another TV</button>",
+      "css": ".ds-btn-tonal { height: 52px; padding: 0 20px; background: transparent; color: #FFFFFF; border: 1px solid #6A6A6A; border-radius: 0; font: 500 14px/1.43 Roboto, sans-serif; letter-spacing: 0.3px; } .ds-btn-tonal:hover { background: #242424; } .ds-btn-tonal:active { transform: scale(0.97); }"
+    },
+    {
+      "name": "Icon Key",
+      "kind": "button",
+      "refersTo": "icon-key",
+      "description": "48dp ghost icon button in top bar and mode bar.",
+      "html": "<button class=\"ds-icon-key\" aria-label=\"Settings\">⋮</button>",
+      "css": ".ds-icon-key { width: 48px; height: 48px; background: transparent; color: #9E9E9E; border: 0; border-radius: 0; font-size: 20px; } .ds-icon-key:hover { background: #242424; } .ds-icon-key:active { transform: scale(0.97); }"
+    },
+    {
+      "name": "Deck Key",
+      "kind": "button",
+      "refersTo": "deck-key",
+      "description": "Transparent 72x56dp control-deck key with a drawn glyph.",
+      "html": "<button class=\"ds-deck-key\" aria-label=\"Back\">◀</button>",
+      "css": ".ds-deck-key { width: 72px; height: 56px; background: transparent; color: #FFFFFF; border: 0; border-radius: 0; font-size: 26px; } .ds-deck-key:active { transform: scale(0.97); }"
+    },
+    {
+      "name": "App Tile",
+      "kind": "card",
+      "refersTo": "app-tile",
+      "description": "48dp monochrome app shortcut tile in the apps drawer.",
+      "html": "<button class=\"ds-app-tile\" aria-label=\"Open YouTube on TV\"><span>▶</span></button>",
+      "css": ".ds-app-tile { width: 48px; height: 48px; background: #242424; color: #FFFFFF; border: 0; border-radius: 4px; display: grid; place-items: center; font-weight: 500; letter-spacing: 1px; } .ds-app-tile:active { transform: scale(0.97); }"
+    },
+    {
+      "name": "Square Toggle",
+      "kind": "custom",
+      "description": "Full-row settings toggle with 46x26dp ink block switch.",
+      "html": "<label class=\"ds-toggle-row\"><span>Haptic feedback</span><input type=\"checkbox\" class=\"ds-toggle\" checked></label>",
+      "css": ".ds-toggle-row { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 14px 16px; background: #1E1E1E; color: #FFFFFF; font: 400 16px Roboto, sans-serif; } .ds-toggle { appearance: none; width: 46px; height: 26px; border: 1.5px solid #FFFFFF; background: #FFFFFF; position: relative; } .ds-toggle::after { content: \"\"; position: absolute; top: 4px; right: 2px; width: 18px; height: 18px; background: #1A1A1A; } .ds-toggle:not(:checked) { background: transparent; border-color: #9E9E9E; } .ds-toggle:not(:checked)::after { left: 2px; right: auto; background: #9E9E9E; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Flat SHIELD Panel",
+    "overview": "The visual language follows NVIDIA's official SHIELD TV remote app, rebuilt from scratch in Compose. No assets, icons, or fonts were copied: the three flat bars, grey stack, hairline structure, and drawn glyph geometry are original code.\n\n**Creative North Star: \"The Flat SHIELD Panel.\"** The pad is the page. There are no cards, decorative headers, shadows, or gradients; structure comes from a 1dp hairline and a small stack of greys. Green is the only accent and marks live or primary state. Screenshots live in `docs/screens/` (trackpad, D-pad, apps, settings, schedule, light).",
+    "keyCharacteristics": [
+      "Flat near-black/light-grey surfaces with tonal separation only.",
+      "One green signal: #76B900 dark, #3A6100 light.",
+      "Square controls (0dp) except tiles (4dp), trackpad (6dp), and circular D-pad.",
+      "Native Compose structure with intentional SHIELD styling; light theme is designed, not inverted."
+    ],
+    "rules": [],
+    "dos": [
+      "**Do** keep the pad as the page; no cards, decorative headers, or chrome above it.",
+      "**Do** reserve green for live/primary states: connected dot, selected outline, active press, pairing focus, primary action.",
+      "**Do** express state beyond colour: announce connection status, expose toggle on/off, keep five focusable D-pad zones, and support trackpad keyboard/custom actions.",
+      "**Do** keep touch targets at least 48dp (48dp bar keys, 72x56dp deck keys, 48dp tiles, 72/96dp D-pad zones).",
+      "**Do** use 1dp hairlines and boundaries at 3:1 or better; mirror Back, Rewind and Forward glyphs in RTL.",
+      "**Do** use the saved light/dark preference for the launch window (#141414 dark, #E2E2E2 light)."
+    ],
+    "donts": [
+      "**Don't** add shadows, gradients, bevels, or rounded cards.",
+      "**Don't** use green on settings toggles or the mute key; they stay neutral ink.",
+      "**Don't** replace drawn navigation/transport glyphs with arrow-with-shaft Material icons.",
+      "**Don't** stretch phone layouts onto tablets; adapt with the 560dp console and landscape side-pane rules.",
+      "**Don't** make any state colour-only or reduce press feedback below a subtle shrink/ripple tick."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "6d576a4df8298c39db086e2bc112cddba524c817d1b5dabebfa8b2f3c628639e"
+  }
+}
