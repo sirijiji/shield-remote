@@ -17,6 +17,7 @@ import com.shieldremote.app.protocol.DiscoveredDevice
 import com.shieldremote.app.protocol.DiscoveryManager
 import com.shieldremote.app.protocol.ImeField
 import com.shieldremote.app.protocol.KeyDirection
+import com.shieldremote.app.protocol.RemoteClientHolder
 import com.shieldremote.app.protocol.RemoteKey
 import com.shieldremote.app.protocol.VolumeState
 import com.shieldremote.app.schedule.PowerOffSchedule
@@ -66,7 +67,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val prefs: SharedPreferences =
         application.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
-    private val client = AndroidTvRemoteV2Client(application, viewModelScope)
+    private val client = AndroidTvRemoteV2Client(application, viewModelScope).also {
+        RemoteClientHolder.current = it
+    }
     val discoveryManager = DiscoveryManager(application)
     private val shortcutRepo = AppShortcutRepository(prefs)
 
@@ -161,6 +164,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     /** True while the app is on screen; used to avoid reconnecting from the background. */
     private var inForeground = false
+    private var warnedInexactAlarm = false
 
     init {
         viewModelScope.launch {
@@ -239,9 +243,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             if (_autoUpdateCheck.value) checkForUpdates(manual = false)
         }
 
-        // Re-arm the daily alarm after app updates or if the user changed the TV.
+        // Re-arm the daily alarm if it went missing, without replacing a pending delayed alarm.
         if (_powerOffEnabled.value) {
-            PowerOffSchedule.schedule(getApplication(), _powerOffMinute.value)
+            PowerOffSchedule.ensureScheduled(getApplication())
         }
     }
 
@@ -303,7 +307,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         discoveryManager.startDiscovery()
         if (_currentIp.value.isNotEmpty()) connectToTv(_currentIp.value)
         if (_powerOffEnabled.value) {
-            PowerOffSchedule.schedule(getApplication(), _powerOffMinute.value)
+            PowerOffSchedule.ensureScheduled(getApplication())
+            warnIfInexactAlarm()
         }
     }
 
@@ -593,9 +598,24 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (active) {
             val app = getApplication<Application>()
             PowerOffSchedule.schedule(app, _powerOffMinute.value)
-            PowerOffSchedule.requestExactAlarmAccess(app)
+            if (!PowerOffSchedule.canScheduleExact(app)) {
+                warnIfInexactAlarm()
+                PowerOffSchedule.requestExactAlarmAccess(app)
+            } else {
+                warnedInexactAlarm = false
+            }
         } else {
             PowerOffSchedule.cancel(getApplication())
+        }
+    }
+
+    private fun warnIfInexactAlarm() {
+        val app = getApplication<Application>()
+        if (PowerOffSchedule.canScheduleExact(app)) {
+            warnedInexactAlarm = false
+        } else if (!warnedInexactAlarm) {
+            warnedInexactAlarm = true
+            _toastEvent.tryEmit("Allow Alarms & reminders for exact timing")
         }
     }
 
@@ -653,6 +673,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         super.onCleared()
         recorder?.stop()
         discoveryManager.stopDiscovery()
+        if (RemoteClientHolder.current === client) RemoteClientHolder.current = null
         client.disconnect()
     }
 }
