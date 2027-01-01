@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Build
 import android.util.Log
 import com.shieldremote.app.BuildConfig
+import com.shieldremote.app.R
 import com.google.protobuf.ByteString
 import com.shieldremote.app.protocol.pairing.PairingConfiguration
 import com.shieldremote.app.protocol.pairing.PairingEncoding
@@ -99,7 +100,7 @@ class AndroidTvRemoteV2Client(
     override val currentApp: StateFlow<String> = _currentApp.asStateFlow()
 
     private var activeHost: String = ""
-    private var activeDeviceName: String = "Android TV"
+    private var activeDeviceName: String = context.getString(R.string.android_tv)
 
     private var remoteSocket: SSLSocket? = null
     private var remoteOut: OutputStream? = null
@@ -165,7 +166,9 @@ class AndroidTvRemoteV2Client(
 
     private suspend fun connectInternal(host: String) {
         val gen = sessionGen
-        _status.value = ConnectionStatus.Connecting("Connecting to $host:$DEFAULT_REMOTE_PORT...")
+        _status.value = ConnectionStatus.Connecting(
+            context.getString(R.string.connecting_to_port, host, DEFAULT_REMOTE_PORT)
+        )
 
         try {
             val sslContext = KeyManagerHelper.getOrCreateSslContext(context, CLIENT_NAME)
@@ -213,7 +216,7 @@ class AndroidTvRemoteV2Client(
                 }
             }
 
-            _status.value = ConnectionStatus.Connecting("Configuring session...")
+            _status.value = ConnectionStatus.Connecting(context.getString(R.string.configuring_session))
             readRemoteLoop(inputStream, gen)
 
         } catch (e: Exception) {
@@ -225,16 +228,20 @@ class AndroidTvRemoteV2Client(
                 startPairingFlow(host)
             } else {
                 if (alreadyPaired) {
-                    _status.value = ConnectionStatus.Error("Can't connect. The TV may be off, busy with another remote, or no longer paired. Try Retry or Re-pair.")
+                    _status.value = ConnectionStatus.Error(context.getString(R.string.cant_connect_tv))
                 } else {
-                    _status.value = ConnectionStatus.Error("Cannot reach TV at $host: ${e.localizedMessage}")
+                    _status.value = ConnectionStatus.Error(
+                        context.getString(R.string.cannot_reach_tv, host, e.localizedMessage ?: "")
+                    )
                 }
             }
         }
     }
 
     private suspend fun startPairingFlow(host: String) = withContext(Dispatchers.IO) {
-        _status.value = ConnectionStatus.Connecting("Initiating pairing on port $DEFAULT_PAIR_PORT...")
+        _status.value = ConnectionStatus.Connecting(
+            context.getString(R.string.initiating_pairing, DEFAULT_PAIR_PORT)
+        )
         try {
             val sslContext = KeyManagerHelper.getOrCreateSslContext(context, CLIENT_NAME)
             val socket = sslContext.socketFactory.createSocket() as SSLSocket
@@ -323,7 +330,9 @@ class AndroidTvRemoteV2Client(
         } catch (e: Exception) {
             Log.e(TAG, "Error during pairing initialization: ${e.message}", e)
             closePairingSocket()
-            _status.value = ConnectionStatus.Error("Pairing initiation failed: ${e.localizedMessage}")
+            _status.value = ConnectionStatus.Error(
+                context.getString(R.string.pairing_init_failed, e.localizedMessage ?: "")
+            )
         }
     }
 
@@ -331,10 +340,11 @@ class AndroidTvRemoteV2Client(
         val socket = pairingSocket
         val serverCert = pairingServerCert
         if (socket == null || serverCert == null) {
-            _status.value = ConnectionStatus.Error("Pairing session expired. Please connect again.")
+            _status.value = ConnectionStatus.Error(context.getString(R.string.pairing_session_expired))
             return@withContext
         }
 
+        _status.value = ConnectionStatus.Connecting(context.getString(R.string.checking_code))
         try {
             val clientCert = KeyManagerHelper.getClientCertificate(context)
             val secretBytes = KeyManagerHelper.computePairingSecret(clientCert, serverCert, pinCode)
@@ -375,7 +385,9 @@ class AndroidTvRemoteV2Client(
         } catch (e: Exception) {
             Log.e(TAG, "Failed to finish pairing: ${e.message}", e)
             closePairingSocket()
-            _status.value = ConnectionStatus.Error("Incorrect PIN or pairing failed: ${e.localizedMessage}")
+            _status.value = ConnectionStatus.Error(
+                context.getString(R.string.incorrect_pin, e.localizedMessage ?: "")
+            )
         }
     }
 

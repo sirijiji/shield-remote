@@ -19,7 +19,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardActions
@@ -51,12 +51,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import com.shieldremote.app.R
 import com.shieldremote.app.protocol.RemoteKey
 
 /**
@@ -130,9 +132,9 @@ fun TypePanel(
                 textStyle = MaterialTheme.typography.titleMedium,
                 placeholder = {
                     Text(
-                        text = hint?.takeIf { it.isNotBlank() } ?: "Type here, it appears on the TV",
+                        text = hint?.takeIf { it.isNotBlank() } ?: stringResource(R.string.type_panel_placeholder),
                         style = MaterialTheme.typography.bodyLarge,
-                        maxLines = 1
+                        maxLines = 2
                     )
                 },
                 shape = MaterialTheme.shapes.extraSmall,
@@ -150,7 +152,7 @@ fun TypePanel(
             )
             IconSurface(
                 icon = Icons.Rounded.Close,
-                description = "Close typing",
+                description = stringResource(R.string.close_typing),
                 onClick = { close() },
                 size = 48.dp,
                 color = Color.Transparent,
@@ -163,7 +165,7 @@ fun TypePanel(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             HoldKey(
-                description = "Delete a character on the TV",
+                description = stringResource(R.string.delete_on_tv),
                 modifier = Modifier.weight(1f),
                 onTick = {
                     haptic(HapticFeedbackType.TextHandleMove)
@@ -172,7 +174,7 @@ fun TypePanel(
                 }
             )
             ExpressiveButton(
-                text = "Clear",
+                text = stringResource(R.string.clear),
                 tone = ButtonTone.Tonal,
                 enabled = text.isNotEmpty(),
                 height = 52.dp,
@@ -183,7 +185,7 @@ fun TypePanel(
                 }
             )
             ExpressiveButton(
-                text = "Enter",
+                text = stringResource(R.string.enter),
                 icon = Icons.AutoMirrored.Rounded.KeyboardReturn,
                 height = 52.dp,
                 modifier = Modifier.weight(1.3f),
@@ -204,6 +206,8 @@ private fun HoldKey(
     val scope = rememberCoroutineScope()
     var pressed by remember { mutableStateOf(false) }
     var focused by remember { mutableStateOf(false) }
+    val deleteLabel = stringResource(R.string.action_delete_char)
+    val deleteRepeatLabel = stringResource(R.string.action_delete_repeatedly)
 
     fun repeatFor(millis: Long) {
         scope.launch {
@@ -215,15 +219,15 @@ private fun HoldKey(
 
     Row(
         modifier = modifier
-            .height(52.dp)
+            .heightIn(min = 52.dp)
             .pressMorph(pressed)
             .then(if (focused) Modifier.border(1.dp, scheme.primary) else Modifier)
             .background(scheme.surfaceContainerHighest)
             .semantics {
                 contentDescription = description
                 role = Role.Button
-                onClick(label = "Delete a character") { onTick(); true }
-                onLongClick(label = "Delete repeatedly") { repeatFor(900L); true }
+                onClick(label = deleteLabel) { onTick(); true }
+                onLongClick(label = deleteRepeatLabel) { repeatFor(900L); true }
             }
             .onFocusChanged { focused = it.isFocused }
             .onKeyEvent { event ->
@@ -258,6 +262,11 @@ private fun HoldKey(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(Icons.AutoMirrored.Rounded.Backspace, null, tint = scheme.onSurface, modifier = Modifier.size(20.dp))
-        Text("Delete", color = scheme.onSurface, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+        Text(
+            text = stringResource(R.string.delete),
+            color = scheme.onSurface,
+            style = MaterialTheme.typography.labelLarge,
+            maxLines = 2
+        )
     }
 }

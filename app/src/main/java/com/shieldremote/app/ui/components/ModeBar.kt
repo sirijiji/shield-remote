@@ -7,12 +7,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,8 +26,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.shieldremote.app.R
 import com.shieldremote.app.ui.ControlMode
 
 /**
@@ -47,11 +54,11 @@ fun ModeBar(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(48.dp)
+            .heightIn(min = 48.dp)
             .background(scheme.surfaceContainer)
     ) {
         BarGlyphKey(
-            description = if (appsOpen) "Hide apps" else "Show apps",
+            description = stringResource(if (appsOpen) R.string.hide_apps else R.string.show_apps),
             enabled = enabled,
             tint = if (appsOpen) scheme.onSurface else scheme.onSurfaceVariant,
             onClick = onAppsClick,
@@ -61,13 +68,13 @@ fun ModeBar(
         Row(
             modifier = Modifier
                 .align(Alignment.Center)
-                .fillMaxHeight()
+                .heightIn(min = 48.dp)
                 .clickable(role = Role.Button, enabled = enabled) { menu = true }
                 .padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = if (mode == ControlMode.SWIPE) "Trackpad" else "D-pad",
+                text = stringResource(if (mode == ControlMode.SWIPE) R.string.mode_trackpad else R.string.mode_dpad),
                 style = MaterialTheme.typography.titleMedium,
                 color = scheme.onSurface
             )
@@ -76,18 +83,18 @@ fun ModeBar(
         }
 
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-            ModeItem("Trackpad", mode == ControlMode.SWIPE) {
+            ModeItem(stringResource(R.string.mode_trackpad), mode == ControlMode.SWIPE) {
                 menu = false
                 onModeChange(ControlMode.SWIPE)
             }
-            ModeItem("D-pad", mode == ControlMode.DPAD) {
+            ModeItem(stringResource(R.string.mode_dpad), mode == ControlMode.DPAD) {
                 menu = false
                 onModeChange(ControlMode.DPAD)
             }
         }
 
         BarGlyphKey(
-            description = "Type on TV",
+            description = stringResource(R.string.type_on_tv),
             enabled = enabled,
             tint = scheme.onSurfaceVariant,
             onClick = onKeyboardClick,
@@ -128,6 +135,16 @@ private fun ModeItem(label: String, selected: Boolean, onClick: () -> Unit) {
                 color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
             )
         },
+        trailingIcon = if (selected) {
+            {
+                Icon(
+                    imageVector = Icons.Rounded.Check,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            }
+        } else null,
+        modifier = Modifier.semantics { this.selected = selected },
         onClick = onClick
     )
 }

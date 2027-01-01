@@ -10,11 +10,11 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.MaterialTheme
@@ -29,10 +29,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import com.shieldremote.app.R
 import com.shieldremote.app.ui.ControlMode
 import com.shieldremote.app.ui.theme.Motion
 
@@ -59,7 +62,7 @@ fun <T> SegmentedPills(
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(height)
+                .heightIn(min = height)
                 .clip(MaterialTheme.shapes.small)
                 .background(trackColor)
                 .padding(2.dp)
@@ -67,17 +70,24 @@ fun <T> SegmentedPills(
             val segment = maxWidth / options.size
             val x by animateDpAsState(segment * index, Motion.spatial(), label = "segmentX")
 
-            Box(
-                modifier = Modifier
-                    .offset { IntOffset(x.roundToPx(), 0) }
-                    .fillMaxHeight()
-                    .fillMaxWidth(1f / options.size)
-                    .clip(MaterialTheme.shapes.extraSmall)
-                    .background(scheme.surfaceContainerLow)
-                    .border(1.dp, scheme.primary, MaterialTheme.shapes.extraSmall)
-            )
+            Box(modifier = Modifier.matchParentSize()) {
+                Box(
+                    modifier = Modifier
+                        .offset { IntOffset(x.roundToPx(), 0) }
+                        .width(segment)
+                        .fillMaxHeight()
+                        .clip(MaterialTheme.shapes.extraSmall)
+                        .background(scheme.surfaceContainerLow)
+                        .border(1.dp, scheme.primary, MaterialTheme.shapes.extraSmall)
+                )
+            }
 
-            Row(modifier = Modifier.fillMaxSize().selectableGroup()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = (height - 4.dp).coerceAtLeast(0.dp))
+                    .selectableGroup()
+            ) {
                 options.forEach { option ->
                     val isSelected = option.value == selected
                     val tint by animateColorAsState(
@@ -107,7 +117,9 @@ fun <T> SegmentedPills(
                             text = option.label,
                             color = tint,
                             style = MaterialTheme.typography.labelLarge,
-                            maxLines = 1
+                            maxLines = 2,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(horizontal = 4.dp)
                         )
                     }
                 }
@@ -115,11 +127,6 @@ fun <T> SegmentedPills(
         }
     }
 }
-
-private val ModeOptions = listOf(
-    SegmentOption(ControlMode.SWIPE, "Trackpad"),
-    SegmentOption(ControlMode.DPAD, "D-pad")
-)
 
 /** Trackpad | D-pad, for the settings sheet. */
 @Composable
@@ -130,7 +137,10 @@ fun ModeSwitch(
     trackColor: Color = MaterialTheme.colorScheme.surfaceContainerHighest
 ) {
     SegmentedPills(
-        options = ModeOptions,
+        options = listOf(
+            SegmentOption(ControlMode.SWIPE, stringResource(R.string.mode_trackpad)),
+            SegmentOption(ControlMode.DPAD, stringResource(R.string.mode_dpad))
+        ),
         selected = mode,
         onSelect = onModeChange,
         modifier = modifier,

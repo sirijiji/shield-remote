@@ -10,42 +10,40 @@ import androidx.compose.material.icons.rounded.Keyboard
 import androidx.compose.material.icons.rounded.Swipe
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.shieldremote.app.R
 
 @Composable
 fun TutorialSheet(onDismiss: () -> Unit) {
     RemoteSheet(
-        title = "Quick tour",
-        subtitle = "Four things worth knowing.",
+        title = stringResource(R.string.settings_quick_tour),
+        subtitle = stringResource(R.string.tutorial_subtitle),
         onDismiss = onDismiss
     ) {
         Group {
             GroupRow(
-                0, 4,
-                title = "Swipe to move",
-                subtitle = "Swipe anywhere on the pad. Keep your finger down to keep going. Tap to select, hold for more options.",
+                title = stringResource(R.string.tutorial_swipe_title),
+                subtitle = stringResource(R.string.tutorial_swipe_sub),
                 icon = Icons.Rounded.Swipe
             )
             GroupRow(
-                1, 4,
-                title = "Prefer buttons?",
-                subtitle = "Switch to D-pad above the pad. Hold an arrow to keep moving.",
+                title = stringResource(R.string.tutorial_buttons_title),
+                subtitle = stringResource(R.string.tutorial_buttons_sub),
                 icon = Icons.Rounded.Gamepad
             )
             GroupRow(
-                2, 4,
-                title = "Jump straight to an app",
-                subtitle = "Tap a shortcut to open it on the TV. Press and hold one to edit, move or remove it.",
+                title = stringResource(R.string.tutorial_apps_title),
+                subtitle = stringResource(R.string.tutorial_apps_sub),
                 icon = Icons.Rounded.Apps
             )
             GroupRow(
-                3, 4,
-                title = "Type with your phone",
-                subtitle = "The keyboard button sends searches and passwords to the TV as you type.",
+                title = stringResource(R.string.tutorial_type_title),
+                subtitle = stringResource(R.string.tutorial_type_sub),
                 icon = Icons.Rounded.Keyboard
             )
         }
         Spacer(Modifier.height(20.dp))
-        ExpressiveButton("Got it", onDismiss, modifier = Modifier.fillMaxWidth())
+        ExpressiveButton(stringResource(R.string.got_it), onDismiss, modifier = Modifier.fillMaxWidth())
     }
 }

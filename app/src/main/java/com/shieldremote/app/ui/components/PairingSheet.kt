@@ -9,9 +9,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -31,12 +32,16 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import com.shieldremote.app.R
 import com.shieldremote.app.ui.theme.Motion
 
 private const val CodeLength = 6
@@ -45,17 +50,20 @@ private const val CodeLength = 6
 @Composable
 fun PairingSheet(
     deviceName: String,
+    error: String?,
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
     var code by remember { mutableStateOf("") }
     val focusRequester = remember { FocusRequester() }
+    val scheme = MaterialTheme.colorScheme
+    val pairingCodeDescription = stringResource(R.string.pairing_code)
 
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
 
     RemoteSheet(
-        title = "Enter the code",
-        subtitle = "$deviceName is showing a 6-character code. Type it here to pair.",
+        title = stringResource(R.string.enter_code_title),
+        subtitle = stringResource(R.string.pairing_subtitle, deviceName),
         onDismiss = onDismiss
     ) {
         BasicTextField(
@@ -79,7 +87,7 @@ fun PairingSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .focusRequester(focusRequester)
-                .semantics { contentDescription = "Pairing code" },
+                .semantics { contentDescription = pairingCodeDescription },
             decorationBox = {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -96,11 +104,24 @@ fun PairingSheet(
             }
         )
 
+        if (!error.isNullOrBlank()) {
+            Spacer(Modifier.height(12.dp))
+            Text(
+                text = error,
+                color = scheme.onErrorContainer,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(scheme.errorContainer, MaterialTheme.shapes.extraSmall)
+                    .padding(horizontal = 12.dp, vertical = 10.dp)
+                    .semantics { liveRegion = LiveRegionMode.Assertive }
+            )
+        }
         Spacer(Modifier.height(20.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            ExpressiveButton("Cancel", onDismiss, tone = ButtonTone.Tonal, modifier = Modifier.weight(1f))
+            ExpressiveButton(stringResource(R.string.cancel), onDismiss, tone = ButtonTone.Tonal, modifier = Modifier.weight(1f))
             ExpressiveButton(
-                text = "Pair",
+                text = stringResource(R.string.pair),
                 onClick = { onConfirm(code) },
                 enabled = code.length == CodeLength,
                 modifier = Modifier.weight(1.4f)
@@ -122,7 +143,7 @@ private fun CodeCell(char: Char?, active: Boolean, modifier: Modifier) {
     val shape = MaterialTheme.shapes.extraSmall
     Box(
         modifier = modifier
-            .aspectRatio(0.8f)
+            .heightIn(min = 56.dp)
             .clip(shape)
             .background(container)
             .border(1.dp, if (active) scheme.primary else scheme.outlineVariant, shape),
@@ -132,6 +153,7 @@ private fun CodeCell(char: Char?, active: Boolean, modifier: Modifier) {
             text = char?.toString() ?: "",
             color = if (active) scheme.primary else scheme.onSurface,
             style = PairingCodeTextStyle,
+            maxLines = 1,
             modifier = Modifier.graphicsLayer {
                 val s = 0.6f + 0.4f * pop.value
                 scaleX = s

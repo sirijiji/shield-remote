@@ -19,36 +19,33 @@ data class AppShortcut(
     val id: String,
     val name: String,
     val launchTarget: String,
-    val colorArgb: Long,
     val presetId: String? = null
 )
 
 data class AppPreset(
     val id: String,
     val name: String,
-    val launchTarget: String,
-    val colorArgb: Long
+    val launchTarget: String
 ) {
     fun toShortcut() = AppShortcut(
         id = UUID.randomUUID().toString(),
         name = name,
         launchTarget = launchTarget,
-        colorArgb = colorArgb,
         presetId = id
     )
 }
 
 object AppPresets {
     val all: List<AppPreset> = listOf(
-        AppPreset("youtube", "YouTube", "https://www.youtube.com", 0xFFFF0033),
-        AppPreset("netflix", "Netflix", "https://www.netflix.com/title", 0xFFE50914),
-        AppPreset("primevideo", "Prime Video", "https://app.primevideo.com", 0xFF1A98FF),
-        AppPreset("spotify", "Spotify", "spotify://", 0xFF1DB954),
-        AppPreset("disneyplus", "Disney+", "https://www.disneyplus.com", 0xFF113CCF),
-        AppPreset("ytmusic", "YT Music", "https://music.youtube.com", 0xFFD32F2F),
-        AppPreset("hotstar", "JioHotstar", "in.startv.hotstar", 0xFF5A31F4),
-        AppPreset("twitch", "Twitch", "twitch://home", 0xFF9146FF),
-        AppPreset("kodi", "Kodi", "market://launch?id=org.xbmc.kodi", 0xFF17B2E7)
+        AppPreset("youtube", "YouTube", "https://www.youtube.com"),
+        AppPreset("netflix", "Netflix", "https://www.netflix.com/title"),
+        AppPreset("primevideo", "Prime Video", "https://app.primevideo.com"),
+        AppPreset("spotify", "Spotify", "spotify://"),
+        AppPreset("disneyplus", "Disney+", "https://www.disneyplus.com"),
+        AppPreset("ytmusic", "YT Music", "https://music.youtube.com"),
+        AppPreset("hotstar", "JioHotstar", "in.startv.hotstar"),
+        AppPreset("twitch", "Twitch", "twitch://home"),
+        AppPreset("kodi", "Kodi", "market://launch?id=org.xbmc.kodi")
     )
 
     val defaultIds = listOf("youtube", "netflix", "primevideo", "spotify")
@@ -63,7 +60,6 @@ object AppShortcutCodec {
                 put("id", s.id)
                 put("name", s.name)
                 put("target", s.launchTarget)
-                put("color", s.colorArgb)
                 s.presetId?.let { put("preset", it) }
             })
         }
@@ -81,7 +77,6 @@ object AppShortcutCodec {
                 id = o.optString("id").ifBlank { UUID.randomUUID().toString() },
                 name = name,
                 launchTarget = target,
-                colorArgb = o.optLong("color", 0xFF546E7A),
                 presetId = if (o.has("preset")) o.optString("preset") else null
             )
         }

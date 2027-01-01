@@ -1,21 +1,12 @@
 package com.shieldremote.app.ui.components
 
-import com.shieldremote.app.schedule.PowerOffSchedule
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.graphics.Color
-import com.shieldremote.app.ui.theme.Motion
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
@@ -28,7 +19,9 @@ import androidx.compose.material.icons.rounded.ImportContacts
 import androidx.compose.material.icons.rounded.Keyboard
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material.icons.rounded.Vibration
@@ -36,19 +29,22 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.shieldremote.app.R
+import com.shieldremote.app.schedule.PowerOffSchedule
 import com.shieldremote.app.ui.ControlMode
 import com.shieldremote.app.ui.ThemeMode
+import com.shieldremote.app.ui.theme.Motion
 import com.shieldremote.app.ui.theme.supportsDynamicColor
-
-private val ThemeOptions = listOf(
-    SegmentOption(ThemeMode.SYSTEM, "System"),
-    SegmentOption(ThemeMode.LIGHT, "Light"),
-    SegmentOption(ThemeMode.DARK, "Dark")
-)
 
 @Composable
 fun SettingsSheet(
@@ -85,76 +81,146 @@ fun SettingsSheet(
 ) {
     val track = MaterialTheme.colorScheme.surfaceContainerHighest
     var showPowerOffTimePicker by rememberSaveable { mutableStateOf(false) }
+    val themeOptions = listOf(
+        SegmentOption(ThemeMode.SYSTEM, stringResource(R.string.theme_system)),
+        SegmentOption(ThemeMode.LIGHT, stringResource(R.string.theme_light)),
+        SegmentOption(ThemeMode.DARK, stringResource(R.string.theme_dark))
+    )
 
-    RemoteSheet(title = "Settings", onDismiss = onDismiss) {
+    RemoteSheet(title = stringResource(R.string.settings), onDismiss = onDismiss) {
         Group {
             GroupRow(
-                index = 0, count = 4,
-                title = "Control style",
-                subtitle = "How you move around the TV",
+                title = stringResource(R.string.settings_control_style),
+                subtitle = stringResource(R.string.settings_control_style_sub),
                 icon = Icons.Rounded.Gamepad,
                 below = {
                     ModeSwitch(controlMode, onControlModeChange, Modifier.fillMaxWidth(), trackColor = track)
                 }
             )
-            ToggleRow(1, 4, Icons.Rounded.Vibration, "Haptic feedback", "A light tick on every press", hapticsEnabled, onHapticsChange)
-            ToggleRow(2, 4, Icons.AutoMirrored.Rounded.VolumeUp, "Phone volume buttons", "Change the TV volume, not the phone's", volumeKeysControlTv, onVolumeKeysChange)
-            ToggleRow(3, 4, Icons.Rounded.Keyboard, "Keyboard pops up", "Opens when the TV asks for text, like search or a code", autoKeyboard, onAutoKeyboardChange)
+            ToggleRow(
+                Icons.Rounded.Vibration,
+                stringResource(R.string.settings_haptic),
+                stringResource(R.string.settings_haptic_sub),
+                hapticsEnabled,
+                onHapticsChange
+            )
+            ToggleRow(
+                Icons.AutoMirrored.Rounded.VolumeUp,
+                stringResource(R.string.settings_volume_keys),
+                stringResource(R.string.settings_volume_keys_sub),
+                volumeKeysControlTv,
+                onVolumeKeysChange
+            )
+            ToggleRow(
+                Icons.Rounded.Keyboard,
+                stringResource(R.string.settings_auto_keyboard),
+                stringResource(R.string.settings_auto_keyboard_sub),
+                autoKeyboard,
+                onAutoKeyboardChange
+            )
         }
 
-        SectionLabel("Look")
+        SectionLabel(stringResource(R.string.settings_look))
         val lookCount = 2 + if (supportsDynamicColor) 1 else 0
         Group {
             GroupRow(
-                index = 0, count = lookCount,
-                title = "Theme",
+                title = stringResource(R.string.settings_theme),
                 icon = Icons.Rounded.DarkMode,
                 below = {
-                    SegmentedPills(ThemeOptions, themeMode, onThemeModeChange, Modifier.fillMaxWidth(), height = 48.dp, trackColor = track)
+                    SegmentedPills(themeOptions, themeMode, onThemeModeChange, Modifier.fillMaxWidth(), height = 48.dp, trackColor = track)
                 }
             )
             ToggleRow(
-                1, lookCount, Icons.Rounded.Contrast, "Pure black",
-                if (isDark) "True black background for OLED screens" else "Only applies to the dark theme",
-                pureBlack && isDark, onPureBlackChange, enabled = isDark
+                Icons.Rounded.Contrast,
+                stringResource(R.string.settings_pure_black),
+                stringResource(if (isDark) R.string.settings_pure_black_on else R.string.settings_pure_black_off),
+                pureBlack && isDark,
+                onPureBlackChange,
+                enabled = isDark
             )
             if (supportsDynamicColor) {
-                ToggleRow(2, lookCount, Icons.Rounded.Palette, "Wallpaper colours", "Match the colours of your phone", dynamicColor, onDynamicColorChange)
+                ToggleRow(
+                    Icons.Rounded.Palette,
+                    stringResource(R.string.settings_wallpaper),
+                    stringResource(R.string.settings_wallpaper_sub),
+                    dynamicColor,
+                    onDynamicColorChange
+                )
             }
         }
 
-        SectionLabel("TV and apps")
+        SectionLabel(stringResource(R.string.settings_tv_apps))
         Group {
-            NavRow(0, 4, Icons.Rounded.Apps, "Add an app shortcut", "Press and hold a shortcut to edit, move or remove it", onAddApp)
-            NavRow(1, 4, Icons.Rounded.ImportContacts, "TV input", "Cycle the TV through its HDMI and other sources", onTvInput)
-            NavRow(2, 4, Icons.Rounded.Tv, "Switch TV", "Scan your Wi-Fi or connect by IP address", onSwitchTv)
-            NavRow(3, 4, Icons.Rounded.Link, "Pair again", "Fixes a remote that stopped connecting", onRePair)
-        }
-
-        SectionLabel("Schedule")
-        Group {
-            ToggleRow(
-                0, 2, Icons.Rounded.PowerSettingsNew, "Turn off at a set time",
-                if (hasTv) "Power off the selected TV at the time below, every day"
-                else "Select a TV first, then turn this on",
-                powerOffEnabled && hasTv, onPowerOffEnabledChange, enabled = hasTv
+            NavRow(
+                Icons.Rounded.Apps,
+                stringResource(R.string.settings_add_shortcut),
+                stringResource(R.string.settings_add_shortcut_sub),
+                onAddApp
             )
             NavRow(
-                1, 2, Icons.Rounded.Schedule, "Power-off time",
-                "Every day at ${PowerOffSchedule.formatMinuteOfDay(powerOffMinute)}",
+                Icons.Rounded.ImportContacts,
+                stringResource(R.string.settings_tv_input),
+                stringResource(R.string.settings_tv_input_sub),
+                onTvInput
+            )
+            NavRow(
+                Icons.Rounded.Tv,
+                stringResource(R.string.settings_switch_tv),
+                stringResource(R.string.settings_switch_tv_sub),
+                onSwitchTv
+            )
+            NavRow(
+                Icons.Rounded.Link,
+                stringResource(R.string.settings_pair_again),
+                stringResource(R.string.settings_pair_again_sub),
+                onRePair
+            )
+        }
+
+        SectionLabel(stringResource(R.string.settings_schedule))
+        Group {
+            ToggleRow(
+                Icons.Rounded.PowerSettingsNew,
+                stringResource(R.string.settings_turn_off),
+                stringResource(
+                    if (hasTv) R.string.settings_turn_off_sub_on else R.string.settings_turn_off_sub_off
+                ),
+                powerOffEnabled && hasTv,
+                onPowerOffEnabledChange,
+                enabled = hasTv
+            )
+            NavRow(
+                Icons.Rounded.Schedule,
+                stringResource(R.string.settings_power_off_time),
+                stringResource(
+                    R.string.settings_power_off_time_sub,
+                    PowerOffSchedule.formatMinuteOfDay(powerOffMinute)
+                ),
                 onClick = { showPowerOffTimePicker = true }
             )
         }
 
-        SectionLabel("About")
+        SectionLabel(stringResource(R.string.settings_about))
         Group {
-            NavRow(0, 3, Icons.AutoMirrored.Rounded.HelpOutline, "Quick tour", "Gestures and tips", onTutorial)
-            ToggleRow(
-                1, 3, Icons.Rounded.Refresh, "Check automatically",
-                "Look for a newer version when the app starts",
-                autoUpdateCheck, onAutoUpdateCheckChange
+            NavRow(
+                Icons.AutoMirrored.Rounded.HelpOutline,
+                stringResource(R.string.settings_quick_tour),
+                stringResource(R.string.settings_quick_tour_sub),
+                onTutorial
             )
-            NavRow(2, 3, Icons.Rounded.SystemUpdate, "Check for updates", "Version $versionName", onCheckUpdate)
+            ToggleRow(
+                Icons.Rounded.Refresh,
+                stringResource(R.string.settings_check_auto),
+                stringResource(R.string.settings_check_auto_sub),
+                autoUpdateCheck,
+                onAutoUpdateCheckChange
+            )
+            NavRow(
+                Icons.Rounded.SystemUpdate,
+                stringResource(R.string.settings_check_updates),
+                stringResource(R.string.settings_version, versionName),
+                onCheckUpdate
+            )
         }
     }
 
@@ -172,8 +238,6 @@ fun SettingsSheet(
 
 @Composable
 private fun ToggleRow(
-    index: Int,
-    count: Int,
     icon: ImageVector,
     title: String,
     subtitle: String,
@@ -182,8 +246,9 @@ private fun ToggleRow(
     enabled: Boolean = true
 ) {
     GroupRow(
-        index = index, count = count,
-        title = title, subtitle = subtitle, icon = icon,
+        title = title,
+        subtitle = subtitle,
+        icon = icon,
         toggleState = checked,
         enabled = enabled,
         onClick = { onChange(!checked) },
@@ -230,10 +295,11 @@ private fun SquareToggle(checked: Boolean, enabled: Boolean) {
 }
 
 @Composable
-private fun NavRow(index: Int, count: Int, icon: ImageVector, title: String, subtitle: String, onClick: () -> Unit) {
+private fun NavRow(icon: ImageVector, title: String, subtitle: String, onClick: () -> Unit) {
     GroupRow(
-        index = index, count = count,
-        title = title, subtitle = subtitle, icon = icon,
+        title = title,
+        subtitle = subtitle,
+        icon = icon,
         onClick = onClick,
         trailing = {
             Icon(

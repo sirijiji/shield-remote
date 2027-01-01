@@ -121,8 +121,6 @@ fun Group(content: @Composable ColumnScope.() -> Unit) {
 /** One row of a [Group]: plain icon, title, optional subtitle, optional trailing control. */
 @Composable
 fun GroupRow(
-    index: Int,
-    count: Int,
     title: String,
     modifier: Modifier = Modifier,
     subtitle: String? = null,

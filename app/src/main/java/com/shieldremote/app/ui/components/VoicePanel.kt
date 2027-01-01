@@ -25,7 +25,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.shieldremote.app.R
 import com.shieldremote.app.ui.VoiceUi
 import com.shieldremote.app.ui.theme.Motion
 
@@ -91,9 +93,12 @@ fun VoicePanel(
 
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             val (title, body) = when (state) {
-                is VoiceUi.Listening -> "Listening" to "Speak now. Results show on your TV."
-                VoiceUi.WaitingForTv -> "Press a mic on the TV" to "No voice search here, but apps like YouTube can hear you."
-                else -> "Starting voice search" to "Waiting for your TV"
+                is VoiceUi.Listening -> stringResource(R.string.voice_listening_title) to
+                    stringResource(R.string.voice_listening_body)
+                VoiceUi.WaitingForTv -> stringResource(R.string.voice_waiting_title) to
+                    stringResource(R.string.voice_waiting_body)
+                else -> stringResource(R.string.voice_starting_title) to
+                    stringResource(R.string.voice_starting_body)
             }
             Text(
                 text = title,
@@ -109,7 +114,7 @@ fun VoicePanel(
 
         IconSurface(
             icon = Icons.Rounded.Stop,
-            description = "Stop listening",
+            description = stringResource(R.string.stop_listening),
             onClick = onStop,
             size = 48.dp,
             iconSize = 18.dp,

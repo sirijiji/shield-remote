@@ -28,9 +28,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.shieldremote.app.R
 import com.shieldremote.app.protocol.DiscoveredDevice
 import com.shieldremote.app.ui.theme.RemoteTheme
 
@@ -48,8 +50,8 @@ fun DevicePickerSheet(
     var ipInput by remember { mutableStateOf(currentIp) }
 
     RemoteSheet(
-        title = "Choose your TV",
-        subtitle = if (isScanning) "Looking on your Wi-Fi…" else "TVs on your Wi-Fi",
+        title = stringResource(R.string.choose_your_tv),
+        subtitle = stringResource(if (isScanning) R.string.looking_on_wifi else R.string.tvs_on_wifi),
         onDismiss = onDismiss,
         action = {
             if (isScanning) {
@@ -61,7 +63,7 @@ fun DevicePickerSheet(
                     )
                 }
             } else {
-                IconSurface(Icons.Rounded.Refresh, "Scan again", onScanClick)
+                IconSurface(Icons.Rounded.Refresh, stringResource(R.string.scan_again), onScanClick)
             }
         }
     ) {
@@ -77,21 +79,20 @@ fun DevicePickerSheet(
             ) {
                 Icon(Icons.Rounded.WifiFind, null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(28.dp))
                 Text(
-                    text = if (isScanning) "Searching for TVs…"
-                    else "No TVs found. Check that the TV is on and on the same Wi-Fi as this phone, or enter its IP address below.",
+                    text = stringResource(
+                        if (isScanning) R.string.searching_for_tvs else R.string.no_tvs_found
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = scheme.onSurfaceVariant
                 )
             }
         } else {
             Group {
-                discoveredDevices.forEachIndexed { i, device ->
+                discoveredDevices.forEach { device ->
                     val isConnected = device.host == connectedIp
                     GroupRow(
-                        index = i,
-                        count = discoveredDevices.size,
                         title = device.name,
-                        subtitle = if (isConnected) "Connected · ${device.host}" else device.host,
+                        subtitle = if (isConnected) stringResource(R.string.connected_dot_host, device.host) else device.host,
                         icon = Icons.Rounded.Tv,
                         iconBackground = if (isConnected) RemoteTheme.status.success else scheme.secondaryContainer,
                         iconTint = if (isConnected) RemoteTheme.status.onSuccess else scheme.onSecondaryContainer,
@@ -100,7 +101,7 @@ fun DevicePickerSheet(
                             if (isConnected) {
                                 Icon(
                                     Icons.Rounded.CheckCircle,
-                                    contentDescription = "Connected",
+                                    contentDescription = stringResource(R.string.connected),
                                     tint = RemoteTheme.status.success,
                                     modifier = Modifier.size(24.dp)
                                 )
@@ -111,13 +112,14 @@ fun DevicePickerSheet(
             }
         }
 
-        SectionLabel("Connect by IP address")
+        SectionLabel(stringResource(R.string.connect_by_ip))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(
                 value = ipInput,
                 onValueChange = { ipInput = it.trim() },
                 singleLine = true,
-                placeholder = { Text("192.168.1.100") },
+                label = { Text(stringResource(R.string.ip_address)) },
+                placeholder = { Text(stringResource(R.string.ip_placeholder)) },
                 shape = MaterialTheme.shapes.extraSmall,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
                 keyboardActions = KeyboardActions(onGo = { if (ipInput.isNotEmpty()) onConnect(ipInput, null) }),
@@ -125,7 +127,7 @@ fun DevicePickerSheet(
             )
             IconSurface(
                 icon = Icons.AutoMirrored.Rounded.ArrowForward,
-                description = "Connect",
+                description = stringResource(R.string.connect),
                 onClick = { onConnect(ipInput, null) },
                 enabled = ipInput.isNotEmpty(),
                 size = 48.dp,

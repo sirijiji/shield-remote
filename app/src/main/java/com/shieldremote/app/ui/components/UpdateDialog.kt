@@ -14,11 +14,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.shieldremote.app.R
 import com.shieldremote.app.update.AppUpdateInfo
 
 @Composable
@@ -30,8 +31,8 @@ fun UpdateDialog(
 ) {
     val scheme = MaterialTheme.colorScheme
     RemoteSheet(
-        title = "Update available",
-        subtitle = "Version ${updateInfo.latestVersion} is out. You have $currentVersion.",
+        title = stringResource(R.string.update_available),
+        subtitle = stringResource(R.string.update_version_sub, updateInfo.latestVersion, currentVersion),
         onDismiss = onDismiss
     ) {
         if (updateInfo.releaseNotes.isNotBlank()) {
@@ -49,9 +50,9 @@ fun UpdateDialog(
             Spacer(Modifier.height(20.dp))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            ExpressiveButton("Later", onDismiss, tone = ButtonTone.Tonal, modifier = Modifier.weight(1f))
+            ExpressiveButton(stringResource(R.string.later), onDismiss, tone = ButtonTone.Tonal, modifier = Modifier.weight(1f))
             ExpressiveButton(
-                text = "Download",
+                text = stringResource(R.string.download),
                 icon = Icons.Rounded.Download,
                 onClick = { onDownload(updateInfo.apkDownloadUrl ?: updateInfo.releaseUrl) },
                 modifier = Modifier.weight(1.4f)

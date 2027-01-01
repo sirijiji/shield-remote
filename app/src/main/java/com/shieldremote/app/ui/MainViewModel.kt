@@ -9,6 +9,7 @@ import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.shieldremote.app.BuildConfig
+import com.shieldremote.app.R
 import com.shieldremote.app.apps.AppShortcut
 import com.shieldremote.app.apps.AppShortcutRepository
 import com.shieldremote.app.protocol.AndroidTvRemoteV2Client
@@ -61,7 +62,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         const val KEY_THEME_MODE = "theme_mode"
         private const val KEY_DYNAMIC_COLOR = "dynamic_color"
         const val DEFAULT_IP = ""
-        const val DEFAULT_NAME = "Android TV"
     }
 
     private val prefs: SharedPreferences =
@@ -140,7 +140,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _currentIp = MutableStateFlow(prefs.getString(KEY_LAST_IP, DEFAULT_IP) ?: DEFAULT_IP)
     val currentIp: StateFlow<String> = _currentIp.asStateFlow()
 
-    private val _currentName = MutableStateFlow(prefs.getString(KEY_LAST_NAME, DEFAULT_NAME) ?: DEFAULT_NAME)
+    private val _currentName = MutableStateFlow(
+        prefs.getString(KEY_LAST_NAME, null) ?: application.getString(R.string.android_tv)
+    )
     val currentName: StateFlow<String> = _currentName.asStateFlow()
 
     val discoveredDevices: StateFlow<List<DiscoveredDevice>> = discoveryManager.discoveredDevices
@@ -350,7 +352,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun startVoice() {
         if (voiceJob?.isActive == true) return
         if (connectionStatus.value !is ConnectionStatus.Connected) {
-            _toastEvent.tryEmit("Not connected to a TV")
+            _toastEvent.tryEmit(localized(R.string.not_connected_to_tv))
             return
         }
         if (!hasMicPermission()) return
@@ -366,7 +368,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 val offered = withTimeoutOrNull(TV_MIC_WINDOW_MS) { client.voiceRequests.first() }
                 if (offered == null) {
                     _voice.value = VoiceUi.Idle
-                    _toastEvent.tryEmit("This TV has no voice search set up")
+                    _toastEvent.tryEmit(localized(R.string.voice_no_search))
                     return@launch
                 }
                 client.acceptVoice(offered)
@@ -410,7 +412,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             recorder = null
             _voice.value = VoiceUi.Idle
         }
-        if (!ok) _toastEvent.tryEmit("Couldn't use the microphone")
+        if (!ok) _toastEvent.tryEmit(localized(R.string.couldnt_use_microphone))
     }
 
     /** Stops listening; what was said so far is still searched on the TV. */
@@ -427,13 +429,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _toastEvent.tryEmit(message)
     }
 
+    private fun localized(resId: Int, vararg args: Any): String =
+        getApplication<Application>().getString(resId, *args)
+
     fun launchApp(shortcut: AppShortcut) {
         if (connectionStatus.value !is ConnectionStatus.Connected) {
-            _toastEvent.tryEmit("Not connected to a TV")
+            _toastEvent.tryEmit(localized(R.string.not_connected_to_tv))
             return
         }
         client.launchApp(resolveLaunchTarget(shortcut.launchTarget))
-        _toastEvent.tryEmit("Opening ${shortcut.name}")
+        _toastEvent.tryEmit(localized(R.string.opening_app, shortcut.name))
     }
 
     // Some TVs (a TCL set, for one) have a Play Store that doesn't handle market://launch. The TV
@@ -459,7 +464,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private suspend fun onLaunchFailed(link: String) {
         val pkg = marketLaunch.find(link)?.groupValues?.get(1)
         if (pkg == null) {
-            _toastEvent.tryEmit("The TV couldn't open that link")
+            _toastEvent.tryEmit(localized(R.string.tv_couldnt_open_link))
             delay(500)
             reconnect()
             return
@@ -474,7 +479,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (connected != null) {
             delay(800)
             client.launchApp("market://details?id=$pkg")
-            _toastEvent.tryEmit("This TV can't open apps by package name. Showing its Play Store page instead")
+            _toastEvent.tryEmit(localized(R.string.package_launch_fallback))
         }
     }
 
@@ -615,7 +620,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             warnedInexactAlarm = false
         } else if (!warnedInexactAlarm) {
             warnedInexactAlarm = true
-            _toastEvent.tryEmit("Allow Alarms & reminders for exact timing")
+            _toastEvent.tryEmit(localized(R.string.allow_alarms_reminders))
         }
     }
 
@@ -656,7 +661,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     availableUpdate.value = update
                 }
             } else if (manual) {
-                _toastEvent.emit("You're up to date (v$currentVersion)")
+                _toastEvent.emit(localized(R.string.up_to_date, currentVersion))
             }
         }
     }

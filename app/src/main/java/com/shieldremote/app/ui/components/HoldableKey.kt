@@ -4,6 +4,8 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
@@ -20,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -27,6 +30,11 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -65,8 +73,10 @@ fun HoldableKey(
     val haptic = rememberHaptic()
     val scope = rememberCoroutineScope()
     var pressed by remember { mutableStateOf(false) }
+    var focused by remember { mutableStateOf(false) }
     val ring = remember { Animatable(0f) }
     val ringColor = contentColor
+    val focusColor = MaterialTheme.colorScheme.primary
 
     fun longPress() {
         onKey(KeyDirection.START_LONG)
@@ -82,6 +92,11 @@ fun HoldableKey(
             .alpha(if (enabled) 1f else 0.5f)
             .pressMorph(pressed)
             .background(color)
+            .then(
+                if (focused && enabled) {
+                    Modifier.border(1.dp, focusColor, MaterialTheme.shapes.small)
+                } else Modifier
+            )
             .drawBehind {
                 val p = ring.value
                 if (p > 0f) {
@@ -106,6 +121,16 @@ fun HoldableKey(
                     onLongClick(label = longPressLabel) { longPress(); true }
                 }
             }
+            .onFocusChanged { focused = it.isFocused }
+            .onKeyEvent { event ->
+                if (enabled && event.type == KeyEventType.KeyDown &&
+                    (event.key == Key.Enter || event.key == Key.Spacebar)
+                ) {
+                    onKey(KeyDirection.SHORT)
+                    true
+                } else false
+            }
+            .focusable(enabled)
             .pointerInput(enabled) {
                 if (!enabled) return@pointerInput
                 awaitEachGesture {

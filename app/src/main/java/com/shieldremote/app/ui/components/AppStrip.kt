@@ -1,5 +1,7 @@
 package com.shieldremote.app.ui.components
 
+import androidx.compose.ui.res.stringResource
+import com.shieldremote.app.R
 import com.shieldremote.app.ui.theme.TileInitialTextStyle
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -129,7 +131,7 @@ fun AppStrip(
             if (shortcuts.isEmpty()) {
                 item(key = "empty") {
                     Text(
-                        text = "Add your favourite apps",
+                        text = stringResource(R.string.add_your_favourite_apps),
                         color = scheme.onSurfaceVariant,
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.padding(start = 2.dp)
@@ -142,7 +144,7 @@ fun AppStrip(
                 onClick = onAdd,
                 modifier = Modifier.size(TileSize),
                 color = scheme.surfaceContainerHigh,
-                description = "Add app"
+                description = stringResource(R.string.add_app)
             ) {
                 androidx.compose.material3.Icon(
                     Icons.Rounded.Add,
@@ -176,8 +178,8 @@ private fun AppButton(
         PressSurface(
             onClick = onLaunch,
             onLongClick = { menu = true },
-            onLongClickLabel = "Edit ${shortcut.name}",
-            description = "Open ${shortcut.name} on TV",
+            onLongClickLabel = stringResource(R.string.edit_app_label, shortcut.name),
+            description = stringResource(R.string.open_app_on_tv, shortcut.name),
             color = Color.Transparent,
             enabled = enabled,
             modifier = Modifier.size(TileSize)
@@ -196,10 +198,10 @@ private fun AppButton(
                 style = MaterialTheme.typography.labelSmall,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
             )
-            MenuItem("Edit") { menu = false; onEdit() }
-            if (canMoveLeft) MenuItem("Move left") { menu = false; onMove(-1) }
-            if (canMoveRight) MenuItem("Move right") { menu = false; onMove(1) }
-            MenuItem("Remove", color = scheme.error) { menu = false; onRemove() }
+            MenuItem(stringResource(R.string.menu_edit)) { menu = false; onEdit() }
+            if (canMoveLeft) MenuItem(stringResource(R.string.move_left)) { menu = false; onMove(-1) }
+            if (canMoveRight) MenuItem(stringResource(R.string.move_right)) { menu = false; onMove(1) }
+            MenuItem(stringResource(R.string.remove), color = scheme.onErrorContainer) { menu = false; onRemove() }
         }
     }
 }

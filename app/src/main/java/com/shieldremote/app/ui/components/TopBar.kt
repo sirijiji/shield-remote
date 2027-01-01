@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -26,11 +26,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.shieldremote.app.R
 import com.shieldremote.app.protocol.ConnectionStatus
 import com.shieldremote.app.protocol.KeyDirection
 import com.shieldremote.app.ui.theme.Motion
@@ -55,6 +57,16 @@ fun TopBar(
 ) {
     val scheme = MaterialTheme.colorScheme
     val connected = status is ConnectionStatus.Connected
+    val statusDescription = stringResource(
+        when (status) {
+            is ConnectionStatus.Connected -> R.string.status_connected
+            is ConnectionStatus.Connecting -> R.string.status_connecting
+            is ConnectionStatus.NeedsPairing -> R.string.status_needs_pairing
+            is ConnectionStatus.Error -> R.string.status_error
+            is ConnectionStatus.Disconnected -> R.string.status_not_connected
+        }
+    )
+    val selectTv = stringResource(R.string.select_tv)
 
     val dotColor by animateColorAsState(
         targetValue = when (status) {
@@ -70,7 +82,7 @@ fun TopBar(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(56.dp)
+            .heightIn(min = 56.dp)
             .background(scheme.surfaceContainer)
             .padding(start = 16.dp, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -78,16 +90,10 @@ fun TopBar(
         Row(
             modifier = Modifier
                 .weight(1f)
-                .fillMaxHeight()
+                .heightIn(min = 56.dp)
                 .clickable(role = Role.Button, onClick = onDevicePickerClick)
                 .semantics {
-                    stateDescription = when (status) {
-                        is ConnectionStatus.Connected -> "Connected"
-                        is ConnectionStatus.Connecting -> "Connecting"
-                        is ConnectionStatus.NeedsPairing -> "Needs pairing"
-                        is ConnectionStatus.Error -> "Error"
-                        is ConnectionStatus.Disconnected -> "Not connected"
-                    }
+                    stateDescription = statusDescription
                 }
                 .padding(vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -101,17 +107,17 @@ fun TopBar(
             )
             Spacer(Modifier.width(10.dp))
             Text(
-                text = if (hasTv) deviceName else "Select TV",
+                text = if (hasTv) deviceName else selectTv,
                 style = MaterialTheme.typography.titleMedium,
                 color = scheme.onSurface,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
         }
 
         Spacer(Modifier.width(8.dp))
         BarKey(
-            description = "Voice search",
+            description = stringResource(R.string.voice_search),
             enabled = connected,
             tint = scheme.onSurface,
             onClick = onVoiceClick
@@ -120,7 +126,7 @@ fun TopBar(
         }
         Spacer(Modifier.width(8.dp))
         BarKey(
-            description = if (isMuted) "Unmute" else "Mute",
+            description = stringResource(if (isMuted) R.string.unmute else R.string.mute),
             enabled = connected,
             tint = scheme.onSurface,
             onClick = onMuteClick
@@ -135,7 +141,7 @@ fun TopBar(
         Spacer(Modifier.width(8.dp))
         IconSurface(
             icon = Icons.Rounded.MoreVert,
-            description = "Settings",
+            description = stringResource(R.string.settings),
             onClick = onSettingsClick,
             size = 48.dp,
             iconSize = 20.dp,
@@ -145,8 +151,8 @@ fun TopBar(
         Spacer(Modifier.width(8.dp))
         HoldableKey(
             icon = Icons.Rounded.PowerSettingsNew,
-            description = "Power",
-            longPressLabel = "Power menu",
+            description = stringResource(R.string.power),
+            longPressLabel = stringResource(R.string.power_menu),
             onKey = onPowerKey,
             size = 48.dp,
             iconSize = 20.dp,

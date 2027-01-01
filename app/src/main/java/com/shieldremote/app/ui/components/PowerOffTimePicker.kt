@@ -11,7 +11,9 @@ import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.shieldremote.app.R
 
 /** Square Material time picker used by the daily power-off schedule. 24-hour clock. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -33,7 +35,7 @@ fun PowerOffTimePickerDialog(
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         title = {
             Text(
-                text = "Power-off time",
+                text = stringResource(R.string.settings_power_off_time),
                 style = MaterialTheme.typography.headlineSmall,
                 color = MaterialTheme.colorScheme.onSurface
             )
@@ -48,14 +50,14 @@ fun PowerOffTimePickerDialog(
         },
         confirmButton = {
             ExpressiveButton(
-                text = "Set time",
+                text = stringResource(R.string.set_time),
                 onClick = { onConfirm(state.hour * 60 + state.minute) },
                 height = 48.dp
             )
         },
         dismissButton = {
             ExpressiveButton(
-                text = "Cancel",
+                text = stringResource(R.string.cancel),
                 onClick = onDismiss,
                 tone = ButtonTone.Tonal,
                 height = 48.dp

@@ -15,6 +15,7 @@ import androidx.compose.runtime.key
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.rememberLauncherForActivityResult
 import android.Manifest
+import android.app.Activity
 import android.content.Intent
 import android.graphics.Color as AndroidColor
 import android.net.Uri
@@ -41,14 +42,14 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -66,8 +67,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
+import androidx.window.layout.FoldingFeature
+import androidx.window.layout.WindowInfoTracker
+import kotlinx.coroutines.flow.collect
 import com.shieldremote.app.apps.AppShortcut
 import com.shieldremote.app.protocol.ConnectionStatus
 import com.shieldremote.app.protocol.RemoteKey
@@ -212,10 +218,24 @@ fun TVRemoteScreen(viewModel: MainViewModel) {
     val editingApp = editingAppId?.let { id -> shortcuts.firstOrNull { it.id == id } }
 
     val context = LocalContext.current
+    val density = LocalDensity.current
     val scheme = MaterialTheme.colorScheme
     val connected = status is ConnectionStatus.Connected
     val hasTv = currentIp.isNotEmpty()
     val snackbar = remember { SnackbarHostState() }
+    var foldingFeature by remember { mutableStateOf<FoldingFeature?>(null) }
+    LaunchedEffect(context) {
+        val activity = context as? Activity ?: return@LaunchedEffect
+        try {
+            WindowInfoTracker.getOrCreate(activity).windowLayoutInfo(activity).collect { info ->
+                foldingFeature = info.displayFeatures
+                    .filterIsInstance<FoldingFeature>()
+                    .firstOrNull { it.isSeparating }
+            }
+        } catch (_: Exception) {
+            // Window tracking is best-effort; phone layouts continue without it.
+        }
+    }
 
     BackHandler(enabled = isTyping) { viewModel.closeTyping() }
     BackHandler(enabled = voice !is VoiceUi.Idle) { viewModel.stopVoice() }
@@ -228,8 +248,11 @@ fun TVRemoteScreen(viewModel: MainViewModel) {
         }
     }
 
+    val voicePermissionMessage = stringResource(R.string.voice_permission_needed)
+    val browserErrorMessage = stringResource(R.string.couldnt_open_browser)
+    val pairingError = (status as? ConnectionStatus.Error)?.message
     val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) viewModel.startVoice() else viewModel.notify("Voice search needs the microphone")
+        if (granted) viewModel.startVoice() else viewModel.notify(voicePermissionMessage)
     }
     val startVoice = {
         if (viewModel.hasMicPermission()) viewModel.startVoice()
@@ -249,15 +272,39 @@ fun TVRemoteScreen(viewModel: MainViewModel) {
         modifier = Modifier
             .fillMaxSize()
             .background(scheme.background)
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .imePadding()
+            .windowInsetsPadding(WindowInsets.safeDrawing)
     ) {
         val expandedWidth = maxWidth >= 600.dp
+        val hinge = foldingFeature
+        val hingeVertical = hinge?.orientation == FoldingFeature.Orientation.VERTICAL
+        val hingeHorizontal = hinge?.orientation == FoldingFeature.Orientation.HORIZONTAL
+        val hingeGap = hinge?.let { feature ->
+            with(density) {
+                val span = if (hingeVertical) feature.bounds.width() else feature.bounds.height()
+                span.toDp()
+            } + 8.dp
+        } ?: 0.dp
+        val hingeFraction = hinge?.let { feature ->
+            with(density) {
+                val spanPx = if (hingeVertical) maxWidth.toPx() else maxHeight.toPx()
+                val centerPx = if (hingeVertical) {
+                    feature.bounds.centerX().toFloat()
+                } else {
+                    feature.bounds.centerY().toFloat()
+                }
+                (centerPx / spanPx).coerceIn(0.3f, 0.7f)
+            }
+        } ?: 0.5f
         // Wide, short windows (phone landscape, unfolded landscape) move the two key rows to a side pane.
-        val twoPane = expandedWidth && maxWidth > maxHeight && connected && !isTyping && voice is VoiceUi.Idle
+        // A vertical fold hinge forces that split even in an expanded portrait window.
+        val interactiveReady = connected && !isTyping && voice is VoiceUi.Idle
+        val twoPane = interactiveReady && (
+            (expandedWidth && maxWidth > maxHeight) ||
+                (hingeVertical && expandedWidth)
+            )
+        val horizontalHingePane = interactiveReady && hingeHorizontal
         val contentModifier = when {
-            twoPane -> Modifier.fillMaxWidth()
+            twoPane || horizontalHingePane -> Modifier.fillMaxWidth()
             expandedWidth -> Modifier.widthIn(max = 560.dp).fillMaxWidth()
             else -> Modifier.fillMaxWidth()
         }
@@ -310,7 +357,7 @@ fun TVRemoteScreen(viewModel: MainViewModel) {
                     Row(modifier = Modifier.fillMaxSize()) {
                         Column(
                             modifier = Modifier
-                                .weight(1f)
+                                .weight(if (hingeVertical) hingeFraction else 1f)
                                 .fillMaxHeight()
                         ) {
                             ModeBar(
@@ -329,10 +376,64 @@ fun TVRemoteScreen(viewModel: MainViewModel) {
                                     .fillMaxWidth()
                             )
                         }
+                        if (hingeVertical) {
+                            Spacer(Modifier.width(hingeGap))
+                        }
+                        Column(
+                            modifier = (if (hingeVertical) {
+                                Modifier.weight(1f - hingeFraction)
+                            } else {
+                                Modifier.width(260.dp)
+                            }).fillMaxHeight(),
+                            verticalArrangement = Arrangement.Center,
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            ControlDeck(
+                                enabled = connected,
+                                onKey = { key -> viewModel.sendKey(key) }
+                            )
+                        }
+                    }
+                    RemoteSnackbarHost(
+                        snackbar = snackbar,
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(bottom = 12.dp)
+                    )
+                }
+            } else if (horizontalHingePane) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.fillMaxSize()) {
                         Column(
                             modifier = Modifier
-                                .width(260.dp)
-                                .fillMaxHeight(),
+                                .weight(hingeFraction)
+                                .fillMaxWidth()
+                        ) {
+                            ModeBar(
+                                mode = controlMode,
+                                onModeChange = { viewModel.setControlMode(it) },
+                                appsOpen = appsOpen,
+                                onAppsClick = { appsOpen = !appsOpen },
+                                onKeyboardClick = { viewModel.openTyping() },
+                                enabled = connected
+                            )
+                            ControlSurface(
+                                controlMode = controlMode,
+                                onKey = { key, direction -> viewModel.sendKey(key, direction) },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxWidth()
+                            )
+                        }
+                        Spacer(Modifier.height(hingeGap))
+                        Column(
+                            modifier = Modifier
+                                .weight(1f - hingeFraction)
+                                .fillMaxWidth(),
                             verticalArrangement = Arrangement.Center,
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
@@ -439,6 +540,7 @@ fun TVRemoteScreen(viewModel: MainViewModel) {
     if (showPinDialog) {
         PairingSheet(
             deviceName = deviceName,
+            error = pairingError,
             onConfirm = { pin -> viewModel.finishPairing(pin) },
             onDismiss = { viewModel.showPinDialog.value = false }
         )
@@ -539,7 +641,7 @@ fun TVRemoteScreen(viewModel: MainViewModel) {
                     }
                     context.startActivity(intent)
                 } catch (e: Exception) {
-                    viewModel.notify("Couldn't open the browser")
+                    viewModel.notify(browserErrorMessage)
                 }
                 viewModel.dismissUpdate(ignoreForNow = false)
             },

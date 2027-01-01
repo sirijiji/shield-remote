@@ -13,7 +13,7 @@ import org.junit.Test
 
 class RemoteLogicTest {
 
-    private fun app(id: String) = AppShortcut(id, "App $id", "pkg.$id", 0xFF123456, null)
+    private fun app(id: String) = AppShortcut(id, "App $id", "pkg.$id", null)
 
     // ---- SwipeMath ---------------------------------------------------------------------------
 
@@ -44,8 +44,8 @@ class RemoteLogicTest {
     @Test
     fun shortcutCodecRoundTrip() {
         val list = listOf(
-            AppShortcut("1", "YouTube", "https://www.youtube.com", 0xFFFF0033, "youtube"),
-            AppShortcut("2", "Kodi", "org.xbmc.kodi", 0xFF17B2E7, null)
+            AppShortcut("1", "YouTube", "https://www.youtube.com", "youtube"),
+            AppShortcut("2", "Kodi", "org.xbmc.kodi", null)
         )
         assertEquals(list, AppShortcutCodec.decode(AppShortcutCodec.encode(list)))
     }

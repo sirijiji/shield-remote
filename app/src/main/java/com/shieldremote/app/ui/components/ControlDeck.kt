@@ -5,14 +5,16 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.shieldremote.app.R
 import com.shieldremote.app.protocol.RemoteKey
 
 private val NavRowHeight = 64.dp
@@ -35,31 +37,31 @@ fun ControlDeck(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(NavRowHeight)
+                .heightIn(min = NavRowHeight)
                 .background(scheme.surfaceContainerLow),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            DeckKey("Back", enabled, { onKey(RemoteKey.BACK) }) { tint -> GlyphBack(size = 26.dp, tint = tint) }
-            DeckKey("Home", enabled, { onKey(RemoteKey.HOME) }) { tint -> GlyphHome(size = 24.dp, tint = tint) }
-            DeckKey("Menu", enabled, { onKey(RemoteKey.MENU) }) { tint -> GlyphMenu(size = 24.dp, tint = tint) }
+            DeckKey(stringResource(R.string.key_back), enabled, { onKey(RemoteKey.BACK) }) { tint -> GlyphBack(size = 26.dp, tint = tint) }
+            DeckKey(stringResource(R.string.key_home), enabled, { onKey(RemoteKey.HOME) }) { tint -> GlyphHome(size = 24.dp, tint = tint) }
+            DeckKey(stringResource(R.string.key_menu), enabled, { onKey(RemoteKey.MENU) }) { tint -> GlyphMenu(size = 24.dp, tint = tint) }
         }
         Rule()
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(MediaRowHeight)
+                .heightIn(min = MediaRowHeight)
                 .background(scheme.surfaceContainerLow),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            DeckKey("Rewind", enabled, { onKey(RemoteKey.MEDIA_REWIND) }) { tint ->
+            DeckKey(stringResource(R.string.key_rewind), enabled, { onKey(RemoteKey.MEDIA_REWIND) }) { tint ->
                 GlyphRewind(size = 24.dp, tint = tint)
             }
-            DeckKey("Play or pause", enabled, { onKey(RemoteKey.MEDIA_PLAY_PAUSE) }) { tint ->
+            DeckKey(stringResource(R.string.key_play_pause), enabled, { onKey(RemoteKey.MEDIA_PLAY_PAUSE) }) { tint ->
                 GlyphPlayPause(size = 24.dp, tint = tint)
             }
-            DeckKey("Fast forward", enabled, { onKey(RemoteKey.MEDIA_FAST_FORWARD) }) { tint ->
+            DeckKey(stringResource(R.string.key_fast_forward), enabled, { onKey(RemoteKey.MEDIA_FAST_FORWARD) }) { tint ->
                 GlyphForward(size = 24.dp, tint = tint)
             }
         }
@@ -82,7 +84,7 @@ private fun DeckKey(
         onClick = onClick,
         modifier = Modifier
             .width(72.dp)
-            .height(56.dp),
+            .heightIn(min = 56.dp),
         color = Color.Transparent,
         contentColor = scheme.onSurface,
         enabled = enabled,

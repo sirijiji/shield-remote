@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -36,6 +38,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -115,14 +118,22 @@ fun PressSurface(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
+    val focused by interaction.collectIsFocusedAsState()
     val haptic = rememberHaptic()
+    val focusColor = MaterialTheme.colorScheme.primary
 
     Box(
         modifier = modifier
             .alpha(if (enabled) 1f else 0.5f)
             .pressMorph(pressed, restCorner, pressedCorner)
             .background(color)
-            .then(if (border != null) Modifier.border(1.dp, border) else Modifier)
+            .then(
+                when {
+                    focused && enabled -> Modifier.border(1.dp, focusColor)
+                    border != null -> Modifier.border(1.dp, border)
+                    else -> Modifier
+                }
+            )
             .then(if (description != null) Modifier.semantics { contentDescription = description } else Modifier)
             .combinedClickable(
                 interactionSource = interaction,
@@ -214,19 +225,27 @@ fun ExpressiveButton(
     }
     PressSurface(
         onClick = onClick,
-        modifier = modifier.height(height),
+        modifier = modifier.heightIn(min = height),
         color = container,
         contentColor = content,
         border = border,
         enabled = enabled
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = if (tone == ButtonTone.Plain) 12.dp else 20.dp),
+            modifier = Modifier.padding(
+                horizontal = if (tone == ButtonTone.Plain) 12.dp else 20.dp,
+                vertical = 8.dp
+            ),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
         ) {
             if (icon != null) Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
-            Text(text, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+            Text(
+                text = text,
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 2,
+                textAlign = TextAlign.Center
+            )
         }
     }
 }

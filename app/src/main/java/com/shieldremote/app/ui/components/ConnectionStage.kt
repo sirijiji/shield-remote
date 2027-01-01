@@ -23,8 +23,9 @@ import androidx.compose.material.icons.rounded.Dialpad
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material3.Icon
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.shieldremote.app.R
 import com.shieldremote.app.protocol.ConnectionStatus
 
 /**
@@ -51,24 +52,24 @@ fun ConnectionStage(
     val body: String
     when (status) {
         is ConnectionStatus.Connecting -> {
-            title = "Connecting to $deviceName"
-            body = "Waiting for the TV to answer on your Wi-Fi."
+            title = stringResource(R.string.connecting_to, deviceName)
+            body = stringResource(R.string.connecting_body)
         }
         is ConnectionStatus.NeedsPairing -> {
-            title = "Enter the code"
-            body = "A 6-character code is on the TV screen. Type it here to pair this phone."
+            title = stringResource(R.string.enter_code_title)
+            body = stringResource(R.string.enter_code_body)
         }
         is ConnectionStatus.Error -> {
-            title = "Can't reach $deviceName"
-            body = "It may be off, busy with another remote, or no longer paired with this phone."
+            title = stringResource(R.string.cant_reach, deviceName)
+            body = stringResource(R.string.cant_reach_body)
         }
         else -> if (hasTv) {
-            title = "Not connected"
-            body = "$deviceName is off the network right now."
+            title = stringResource(R.string.not_connected_title)
+            body = stringResource(R.string.device_off_network, deviceName)
         } else {
-            title = "No TV selected"
-            body = if (isScanning) "Looking for Android TVs on this Wi-Fi…"
-            else "Put the phone and the TV on the same Wi-Fi, then choose the TV."
+            title = stringResource(R.string.no_tv_selected)
+            body = if (isScanning) stringResource(R.string.looking_for_tvs)
+            else stringResource(R.string.select_tv_prompt)
         }
     }
 
@@ -81,7 +82,7 @@ fun ConnectionStage(
         verticalArrangement = Arrangement.Center
     ) {
         Icon(
-            imageVector = if (isError) Icons.Rounded.Tv else Icons.Rounded.Tv,
+            imageVector = Icons.Rounded.Tv,
             contentDescription = null,
             tint = if (isError) scheme.error else scheme.onSurfaceVariant,
             modifier = Modifier.size(44.dp)
@@ -114,29 +115,29 @@ fun ConnectionStage(
 
         when (status) {
             is ConnectionStatus.Connecting ->
-                ExpressiveButton("Choose another TV", onChooseTv, tone = ButtonTone.Tonal, modifier = Modifier.fillMaxWidth())
+                ExpressiveButton(stringResource(R.string.choose_another_tv), onChooseTv, tone = ButtonTone.Tonal, modifier = Modifier.fillMaxWidth())
 
             is ConnectionStatus.NeedsPairing -> {
-                ExpressiveButton("Enter code", onEnterCode, modifier = Modifier.fillMaxWidth())
+                ExpressiveButton(stringResource(R.string.enter_code_button), onEnterCode, modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(8.dp))
-                ExpressiveButton("Choose another TV", onChooseTv, tone = ButtonTone.Tonal, modifier = Modifier.fillMaxWidth())
+                ExpressiveButton(stringResource(R.string.choose_another_tv), onChooseTv, tone = ButtonTone.Tonal, modifier = Modifier.fillMaxWidth())
             }
 
             is ConnectionStatus.Error -> {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    ExpressiveButton("Try again", onRetry, icon = Icons.Rounded.Refresh, modifier = Modifier.weight(1.2f))
-                    ExpressiveButton("Pair again", onRePair, tone = ButtonTone.Tonal, modifier = Modifier.weight(1f))
+                    ExpressiveButton(stringResource(R.string.try_again), onRetry, icon = Icons.Rounded.Refresh, modifier = Modifier.weight(1.2f))
+                    ExpressiveButton(stringResource(R.string.pair_again), onRePair, tone = ButtonTone.Tonal, modifier = Modifier.weight(1f))
                 }
                 Spacer(Modifier.height(8.dp))
-                ExpressiveButton("Choose another TV", onChooseTv, tone = ButtonTone.Plain, modifier = Modifier.fillMaxWidth())
+                ExpressiveButton(stringResource(R.string.choose_another_tv), onChooseTv, tone = ButtonTone.Plain, modifier = Modifier.fillMaxWidth())
             }
 
             else -> if (hasTv) {
-                ExpressiveButton("Connect", onRetry, icon = Icons.Rounded.Refresh, modifier = Modifier.fillMaxWidth())
+                ExpressiveButton(stringResource(R.string.connect), onRetry, icon = Icons.Rounded.Refresh, modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(8.dp))
-                ExpressiveButton("Choose another TV", onChooseTv, tone = ButtonTone.Plain, modifier = Modifier.fillMaxWidth())
+                ExpressiveButton(stringResource(R.string.choose_another_tv), onChooseTv, tone = ButtonTone.Plain, modifier = Modifier.fillMaxWidth())
             } else {
-                ExpressiveButton("Choose TV", onChooseTv, modifier = Modifier.fillMaxWidth())
+                ExpressiveButton(stringResource(R.string.choose_tv), onChooseTv, modifier = Modifier.fillMaxWidth())
             }
         }
     }

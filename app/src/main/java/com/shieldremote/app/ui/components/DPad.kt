@@ -26,6 +26,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -40,6 +41,7 @@ import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.shieldremote.app.R
 import com.shieldremote.app.protocol.KeyDirection
 import com.shieldremote.app.protocol.RemoteKey
 import com.shieldremote.app.ui.theme.Motion
@@ -62,6 +64,7 @@ fun DPad(
     val haptic = rememberHaptic()
     val scope = rememberCoroutineScope()
     val scheme = MaterialTheme.colorScheme
+    val padDescription = stringResource(R.string.dpad_description)
 
     var pressed by remember { mutableStateOf<RemoteKey?>(null) }
     var okLong by remember { mutableStateOf(false) }
@@ -105,7 +108,7 @@ fun DPad(
             modifier = Modifier
                 .size(diameter)
                 .background(scheme.surfaceContainerHighest, CircleShape)
-                .semantics { contentDescription = "Directional pad" }
+                .semantics { contentDescription = padDescription }
                 .drawBehind {
                     val c = Offset(size.width / 2f, size.height / 2f)
                     val r = size.minDimension / 2f
@@ -203,27 +206,27 @@ fun DPad(
 
             // Keyboard and screen-reader targets layered over the pointer surface.
             PadAccessZone(
-                description = "Up",
+                description = stringResource(R.string.dpad_up),
                 modifier = Modifier.align(Alignment.TopCenter).size(72.dp),
                 onPress = { sendDirection(RemoteKey.DPAD_UP) }
             )
             PadAccessZone(
-                description = "Down",
+                description = stringResource(R.string.dpad_down),
                 modifier = Modifier.align(Alignment.BottomCenter).size(72.dp),
                 onPress = { sendDirection(RemoteKey.DPAD_DOWN) }
             )
             PadAccessZone(
-                description = "Left",
+                description = stringResource(R.string.dpad_left),
                 modifier = Modifier.align(Alignment.CenterStart).size(72.dp),
                 onPress = { sendDirection(RemoteKey.DPAD_LEFT) }
             )
             PadAccessZone(
-                description = "Right",
+                description = stringResource(R.string.dpad_right),
                 modifier = Modifier.align(Alignment.CenterEnd).size(72.dp),
                 onPress = { sendDirection(RemoteKey.DPAD_RIGHT) }
             )
             PadAccessZone(
-                description = "OK",
+                description = stringResource(R.string.dpad_ok),
                 modifier = Modifier.align(Alignment.Center).size(96.dp),
                 onPress = { sendCenterShort() },
                 onLongPress = { sendCenterLong() }
@@ -263,6 +266,8 @@ private fun PadAccessZone(
     onLongPress: (() -> Unit)? = null
 ) {
     var focused by remember { mutableStateOf(false) }
+    val pressLabel = stringResource(R.string.action_press)
+    val longPressLabel = stringResource(R.string.action_long_press)
     Box(
         modifier = modifier
             .then(
@@ -283,9 +288,9 @@ private fun PadAccessZone(
             .semantics {
                 role = Role.Button
                 contentDescription = description
-                onClick(label = "Press") { onPress(); true }
+                onClick(label = pressLabel) { onPress(); true }
                 if (onLongPress != null) {
-                    onLongClick(label = "Long press") { onLongPress(); true }
+                    onLongClick(label = longPressLabel) { onLongPress(); true }
                 }
             }
     )

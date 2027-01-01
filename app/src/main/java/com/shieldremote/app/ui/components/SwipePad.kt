@@ -36,6 +36,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -49,6 +50,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.shieldremote.app.R
 import com.shieldremote.app.protocol.KeyDirection
 import com.shieldremote.app.protocol.RemoteKey
 import com.shieldremote.app.ui.theme.Motion
@@ -90,6 +92,13 @@ fun SwipePad(
     val scheme = MaterialTheme.colorScheme
     val ink = scheme.onSurface
     var focused by remember { mutableStateOf(false) }
+    val trackpadDescription = stringResource(R.string.trackpad_description)
+    val selectLabel = stringResource(R.string.action_select)
+    val longPressLabel = stringResource(R.string.action_long_press)
+    val moveUp = stringResource(R.string.move_up)
+    val moveDown = stringResource(R.string.move_down)
+    val moveLeft = stringResource(R.string.move_left)
+    val moveRight = stringResource(R.string.move_right)
 
     fun sendStep(dir: RemoteKey) {
         haptic(HapticFeedbackType.TextHandleMove)
@@ -131,14 +140,14 @@ fun SwipePad(
                     shape = MaterialTheme.shapes.medium
                 )
                 .semantics {
-                    contentDescription = "Trackpad. Swipe to navigate, tap to select, hold to long press."
-                    onClick(label = "Select") { sendSelect(); true }
-                    onLongClick(label = "Long press") { sendLongPress(); true }
+                    contentDescription = trackpadDescription
+                    onClick(label = selectLabel) { sendSelect(); true }
+                    onLongClick(label = longPressLabel) { sendLongPress(); true }
                     customActions = listOf(
-                        CustomAccessibilityAction("Move up") { sendStep(RemoteKey.DPAD_UP); true },
-                        CustomAccessibilityAction("Move down") { sendStep(RemoteKey.DPAD_DOWN); true },
-                        CustomAccessibilityAction("Move left") { sendStep(RemoteKey.DPAD_LEFT); true },
-                        CustomAccessibilityAction("Move right") { sendStep(RemoteKey.DPAD_RIGHT); true }
+                        CustomAccessibilityAction(moveUp) { sendStep(RemoteKey.DPAD_UP); true },
+                        CustomAccessibilityAction(moveDown) { sendStep(RemoteKey.DPAD_DOWN); true },
+                        CustomAccessibilityAction(moveLeft) { sendStep(RemoteKey.DPAD_LEFT); true },
+                        CustomAccessibilityAction(moveRight) { sendStep(RemoteKey.DPAD_RIGHT); true }
                     )
                 }
                 .onFocusChanged { focused = it.isFocused }
@@ -331,12 +340,12 @@ fun SwipePad(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
-                        text = "Swipe to navigate",
+                        text = stringResource(R.string.swipe_to_navigate),
                         style = MaterialTheme.typography.titleSmall,
                         color = scheme.onSurfaceVariant
                     )
                     Text(
-                        text = "Tap to select",
+                        text = stringResource(R.string.tap_to_select),
                         style = MaterialTheme.typography.bodySmall,
                         color = scheme.onSurfaceVariant
                     )
